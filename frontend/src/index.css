@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* =================================
+   OBSIDIAN CRIMSON - GLOBAL THEME
+================================= */
+
+:root {
+  /* Background colours */
+  --color-background: #0B0B10;
+  --color-surface: #19151A;
+  --color-surface-hover: #241B21;
+
+  /* Brand colours */
+  --color-primary: #B4233B;
+  --color-primary-hover: #E05268;
+  --color-accent: #F0B8C1;
+
+  /* Text colours */
+  --color-text-primary: #F5F0F1;
+  --color-text-secondary: #D8C8CC;
+  --color-text-muted: #998A90;
+
+  /* Borders */
+  --color-border: #33252B;
+
+  /* Status colours */
+  --color-success: #36B37E;
+  --color-error: #E05268;
+  --color-warning: #E5A642;
+
+    /* Glassmorphism */
+  --glass-background: rgba(25, 21, 26, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.30);
+  --glass-blur: 20px;
+
+}
