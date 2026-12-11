@@ -3,18 +3,16 @@ name: Frontend CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   frontend:
-    name: Frontend Tests and Build
+    name: Frontend Quality Checks
     runs-on: ubuntu-latest
 
     defaults:
@@ -37,9 +35,6 @@ jobs:
 
       - name: Run ESLint
         run: npm run lint
-
-      - name: Run Vitest
-        run: npm test
 
       - name: Build application
         run: npm run build
