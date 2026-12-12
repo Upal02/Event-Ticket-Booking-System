@@ -1,7 +1,10 @@
 
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+
 import AuthLayout from '../../components/auth/AuthLayout'
+import { loginAccount } from '../../services/authService'
+import { ROUTES } from '../../routes/routePaths'
 
 type LoginMethod = 'email' | 'phone'
 
@@ -10,10 +13,47 @@ function VendorLogin() {
     const [loginMethod, setLoginMethod] = useState<LoginMethod>('email')
     const [phone, setPhone] = useState('')
     const [message, setMessage] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const navigate = useNavigate()
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
-        setMessage('Vendor authentication will be connected to the backend later.')
+        setMessage('')
+
+        if (loginMethod === 'phone' && !/^[6-9]\d{9}$/.test(phone)) {
+            setMessage('Please enter a valid Indian mobile number.')
+            return
+        }
+
+        const formData = new FormData(event.currentTarget)
+
+        const identity =
+            loginMethod === 'email'
+                ? String(formData.get('email')).trim()
+                : `+91${phone}`
+
+        const password = String(formData.get('password') ?? '')
+
+        setIsSubmitting(true)
+
+        try {
+            await loginAccount({
+                accountType: 'VENDOR',
+                identity,
+                password,
+            })
+
+            navigate(ROUTES.vendor.dashboard, { replace: true })
+        } catch (error) {
+            setMessage(
+                error instanceof Error
+                    ? error.message
+                    : 'Login failed. Please try again.'
+            )
+        } finally {
+            setIsSubmitting(false)
+        }
     }
 
     return (
@@ -60,7 +100,10 @@ function VendorLogin() {
                 {/* Email or phone */}
                 {loginMethod === 'email' ? (
                     <div>
-                        <label htmlFor="vendor-email" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
+                        <label
+                            htmlFor="vendor-email"
+                            className="mb-2 block text-sm font-medium text-[#D8C8CC]"
+                        >
                             Business Email
                         </label>
 
@@ -76,7 +119,10 @@ function VendorLogin() {
                     </div>
                 ) : (
                     <div>
-                        <label htmlFor="vendor-phone" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
+                        <label
+                            htmlFor="vendor-phone"
+                            className="mb-2 block text-sm font-medium text-[#D8C8CC]"
+                        >
                             Mobile Number
                         </label>
 
@@ -93,7 +139,13 @@ function VendorLogin() {
                                 placeholder="10-digit mobile number"
                                 autoComplete="tel-national"
                                 value={phone}
-                                onChange={(event) => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))}
+                                onChange={(event) =>
+                                    setPhone(
+                                        event.target.value
+                                            .replace(/\D/g, '')
+                                            .slice(0, 10)
+                                    )
+                                }
                                 pattern="[6-9][0-9]{9}"
                                 title="Enter a valid 10-digit Indian mobile number."
                                 maxLength={10}
@@ -106,7 +158,10 @@ function VendorLogin() {
 
                 {/* Password */}
                 <div>
-                    <label htmlFor="vendor-password" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
+                    <label
+                        htmlFor="vendor-password"
+                        className="mb-2 block text-sm font-medium text-[#D8C8CC]"
+                    >
                         Password
                     </label>
 
@@ -132,20 +187,24 @@ function VendorLogin() {
                 </div>
 
                 <div className="flex justify-end">
-                    <Link to="/forgot-password" className="text-sm text-[#E05268] hover:text-[#F0B8C1]">
+                    <Link
+                        to="/forgot-password"
+                        className="text-sm text-[#E05268] hover:text-[#F0B8C1]"
+                    >
                         Forgot password?
                     </Link>
                 </div>
 
                 <button
                     type="submit"
-                    className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30"
+                    disabled={isSubmitting}
+                    className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    Sign In
+                    {isSubmitting ? 'Signing In...' : 'Sign In'}
                 </button>
 
                 {message && (
-                    <p role="status" className="text-center text-sm text-[#F0B8C1]">
+                    <p role="alert" className="text-center text-sm text-[#F0B8C1]">
                         {message}
                     </p>
                 )}
@@ -154,7 +213,10 @@ function VendorLogin() {
             {/* Vendor signup */}
             <p className="mt-7 text-center text-sm text-[#998A90]">
                 New to EVENTSPACE?{' '}
-                <Link to="/signup/vendor" className="font-semibold text-[#E05268] hover:text-[#F0B8C1]">
+                <Link
+                    to="/signup/vendor"
+                    className="font-semibold text-[#E05268] hover:text-[#F0B8C1]"
+                >
                     Create Vendor Account
                 </Link>
             </p>
@@ -180,7 +242,7 @@ function VendorLogin() {
                     to="/"
                     className="block rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm text-[#D8C8CC] transition hover:border-[#B4233B]/50 hover:bg-white/[0.06]"
                 >
-                    <span className="text-[#E05268]">←</span> Back to Customer Login
+                    <span className="text-[#E05268]">←</span> Customer Login
                 </Link>
             </div>
         </AuthLayout>

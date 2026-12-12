@@ -1,17 +1,29 @@
 
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+
 import AuthLayout from '../../components/auth/AuthLayout'
 import IndianPhoneInput from '../../components/common/IndianPhoneInput'
+
+import type { AppDispatch } from '../../store/store'
+import { setPendingRegistration } from '../../store/authSlice'
+import { ROUTES } from '../../routes/routePaths'
+
 function VendorSignup() {
     const [phone, setPhone] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [message, setMessage] = useState('')
 
+    const dispatch = useDispatch<AppDispatch>()
+    const navigate = useNavigate()
+
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
+        setMessage('')
 
         const formData = new FormData(event.currentTarget)
+
         const password = formData.get('password')
         const confirmPassword = formData.get('confirmPassword')
 
@@ -25,11 +37,18 @@ function VendorSignup() {
             return
         }
 
-        formData.set('phone', `+91${phone}`)
-
-        setMessage(
-            'Vendor registration form ready. Backend registration will be connected later.'
+        dispatch(
+            setPendingRegistration({
+                fullName: String(formData.get('contactName')).trim(),
+                businessName: String(formData.get('businessName')).trim(),
+                email: String(formData.get('email')).trim(),
+                phone: `+91${phone}`,
+                password: String(password),
+                role: 'VENDOR',
+            })
         )
+
+        navigate(ROUTES.auth.verifyOtp)
     }
 
     return (
@@ -40,12 +59,8 @@ function VendorSignup() {
         >
             <form onSubmit={handleSubmit} className="space-y-4">
 
-                {/* Business name */}
                 <div>
-                    <label
-                        htmlFor="businessName"
-                        className="mb-2 block text-sm font-medium text-[#D8C8CC]"
-                    >
+                    <label htmlFor="businessName" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Business / Organisation Name
                     </label>
 
@@ -60,12 +75,8 @@ function VendorSignup() {
                     />
                 </div>
 
-                {/* Contact person */}
                 <div>
-                    <label
-                        htmlFor="contactName"
-                        className="mb-2 block text-sm font-medium text-[#D8C8CC]"
-                    >
+                    <label htmlFor="contactName" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Contact Person
                     </label>
 
@@ -80,12 +91,8 @@ function VendorSignup() {
                     />
                 </div>
 
-                {/* Business email */}
                 <div>
-                    <label
-                        htmlFor="vendor-email"
-                        className="mb-2 block text-sm font-medium text-[#D8C8CC]"
-                    >
+                    <label htmlFor="vendor-email" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Business Email
                     </label>
 
@@ -100,19 +107,14 @@ function VendorSignup() {
                     />
                 </div>
 
-                {/* Indian phone number */}
                 <IndianPhoneInput
                     id="vendor-phone"
                     value={phone}
                     onChange={setPhone}
                 />
 
-                {/* Password */}
                 <div>
-                    <label
-                        htmlFor="vendor-password"
-                        className="mb-2 block text-sm font-medium text-[#D8C8CC]"
-                    >
+                    <label htmlFor="vendor-password" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Password
                     </label>
 
@@ -128,12 +130,8 @@ function VendorSignup() {
                     />
                 </div>
 
-                {/* Confirm password */}
                 <div>
-                    <label
-                        htmlFor="vendor-confirm-password"
-                        className="mb-2 block text-sm font-medium text-[#D8C8CC]"
-                    >
+                    <label htmlFor="vendor-confirm-password" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Confirm Password
                     </label>
 
@@ -149,7 +147,6 @@ function VendorSignup() {
                     />
                 </div>
 
-                {/* Show password */}
                 <label className="flex items-center gap-2 text-sm text-[#998A90]">
                     <input
                         type="checkbox"
@@ -160,7 +157,6 @@ function VendorSignup() {
                     Show passwords
                 </label>
 
-                {/* Submit */}
                 <button
                     type="submit"
                     className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30"
@@ -169,16 +165,12 @@ function VendorSignup() {
                 </button>
 
                 {message && (
-                    <p
-                        role="status"
-                        className="text-center text-sm text-[#F0B8C1]"
-                    >
+                    <p role="status" className="text-center text-sm text-[#F0B8C1]">
                         {message}
                     </p>
                 )}
             </form>
 
-            {/* Existing vendor login */}
             <Link
                 to="/login/vendor"
                 className="mt-7 block rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm text-[#D8C8CC] transition hover:border-[#B4233B]/50 hover:bg-white/[0.06]"
@@ -189,14 +181,12 @@ function VendorSignup() {
                 </span>
             </Link>
 
-            {/* Back to Customer Login */}
             <Link
                 to="/"
                 className="mt-3 block rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm text-[#D8C8CC] transition hover:border-[#B4233B]/50 hover:bg-white/[0.06]"
             >
                 <span className="text-[#E05268]">←</span> Back to Customer Login
             </Link>
-
         </AuthLayout>
     )
 }

@@ -30,12 +30,15 @@ export const registerUser = async (userData: RegisterUserInput) => {
         businessName,
     } = userData;
 
+    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedPhone = phone.trim();
+
     // Check whether the email or phone is already registered.
     const existingUser = await prisma.user.findFirst({
         where: {
             OR: [
-                { email: email.toLowerCase().trim() },
-                { phone: phone.trim() },
+                { email: normalizedEmail },
+                { phone: normalizedPhone },
             ],
         },
         select: {
@@ -59,8 +62,8 @@ export const registerUser = async (userData: RegisterUserInput) => {
     const user = await prisma.user.create({
         data: {
             fullName: fullName.trim(),
-            email: email.toLowerCase().trim(),
-            phone: phone.trim(),
+            email: normalizedEmail,
+            phone: normalizedPhone,
             passwordHash,
             role: accountType,
 

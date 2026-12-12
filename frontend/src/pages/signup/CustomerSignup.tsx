@@ -1,17 +1,29 @@
 
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+
 import AuthLayout from '../../components/auth/AuthLayout'
 import IndianPhoneInput from '../../components/common/IndianPhoneInput'
+
+import type { AppDispatch } from '../../store/store'
+import { setPendingRegistration } from '../../store/authSlice'
+import { ROUTES } from '../../routes/routePaths'
+
 function CustomerSignup() {
     const [phone, setPhone] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [message, setMessage] = useState('')
 
+    const dispatch = useDispatch<AppDispatch>()
+    const navigate = useNavigate()
+
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
+        setMessage('')
 
         const formData = new FormData(event.currentTarget)
+
         const password = formData.get('password')
         const confirmPassword = formData.get('confirmPassword')
 
@@ -25,9 +37,17 @@ function CustomerSignup() {
             return
         }
 
-        formData.set('phone', `+91${phone}`)
+        dispatch(
+            setPendingRegistration({
+                fullName: String(formData.get('fullName')).trim(),
+                email: String(formData.get('email')).trim(),
+                phone: `+91${phone}`,
+                password: String(password),
+                role: 'CUSTOMER',
+            })
+        )
 
-        setMessage('Registration form ready. Backend registration will be connected later.')
+        navigate(ROUTES.auth.verifyOtp)
     }
 
     return (
@@ -38,7 +58,6 @@ function CustomerSignup() {
         >
             <form onSubmit={handleSubmit} className="space-y-4">
 
-                {/* Full name */}
                 <div>
                     <label htmlFor="fullName" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Full Name
@@ -55,7 +74,6 @@ function CustomerSignup() {
                     />
                 </div>
 
-                {/* Email */}
                 <div>
                     <label htmlFor="customer-email" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Email Address
@@ -72,14 +90,12 @@ function CustomerSignup() {
                     />
                 </div>
 
-                {/* Indian phone number */}
                 <IndianPhoneInput
                     id="customer-phone"
                     value={phone}
                     onChange={setPhone}
                 />
 
-                {/* Password */}
                 <div>
                     <label htmlFor="customer-password" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Password
@@ -97,7 +113,6 @@ function CustomerSignup() {
                     />
                 </div>
 
-                {/* Confirm password */}
                 <div>
                     <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-[#D8C8CC]">
                         Confirm Password
@@ -115,7 +130,6 @@ function CustomerSignup() {
                     />
                 </div>
 
-                {/* Show password */}
                 <label className="flex items-center gap-2 text-sm text-[#998A90]">
                     <input
                         type="checkbox"

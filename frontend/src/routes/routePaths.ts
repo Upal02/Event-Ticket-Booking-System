@@ -1,0 +1,46 @@
+
+export const ROUTES = {
+    auth: {
+        verifyOtp: '/signup/verify-otp',
+    },
+    customer: {
+        login: '/',
+        signup: '/signup/customer',
+        forgotPassword: '/forgot-password',
+        cities: '/customer/cities',
+        dashboard: '/customer',
+        events: '/customer/events',
+        eventDetails: '/customer/events/:eventId',
+        search: '/customer/search',
+        bookings: '/customer/bookings',
+        bookingDetails: '/customer/bookings/:bookingId',
+        wishlist: '/customer/wishlist',
+        profile: '/customer/profile',
+        settings: '/customer/settings',
+    },
+
+    vendor: {
+        login: '/login/vendor',
+        signup: '/signup/vendor',
+        dashboard: '/vendor/dashboard',
+        events: '/vendor/events',
+        createEvent: '/vendor/events/create',
+        editEvent: '/vendor/events/:eventId/edit',
+        bookings: '/vendor/bookings',
+        venues: '/vendor/venues',
+        analytics: '/vendor/analytics',
+        profile: '/vendor/profile',
+    },
+
+    admin: {
+        login: '/login/admin',
+        dashboard: '/admin/dashboard',
+        customers: '/admin/customers',
+        vendors: '/admin/vendors',
+        events: '/admin/events',
+        bookings: '/admin/bookings',
+        categories: '/admin/categories',
+        reports: '/admin/reports',
+        settings: '/admin/settings',
+    },
+} as const
