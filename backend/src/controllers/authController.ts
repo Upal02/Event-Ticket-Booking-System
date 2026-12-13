@@ -1,68 +1,39 @@
 
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
+
 import {
+    getCurrentUser,
     loginUser,
-    registerUser,
+    startRegistration,
+    verifyRegistrationOtp,
 } from "../services/authService.js";
+import { currentUserId } from "../middleware/authMiddleware.js";
+import { ok } from "../utils/http.js";
 
-// Handle customer and vendor registration.
-export const registerController = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-): Promise<void> => {
-    try {
-        const user = await registerUser(req.body);
-
-        res.status(201).json({
-            success: true,
-            message: "Registration successful.",
-            data: {
-                user,
-            },
-        });
-    } catch (error) {
-        if (
-            error instanceof Error &&
-            error.message === "An account with this email or phone already exists."
-        ) {
-            res.status(409).json({
-                success: false,
-                message: error.message,
-            });
-            return;
-        }
-
-        next(error);
-    }
+// Step 1 of sign-up: details are held until the OTP is verified.
+export const registerController = async (req: Request, res: Response) => {
+    const result = await startRegistration(req.body);
+    ok(res, result, "Registration details accepted. Enter the OTP to verify your account.", 202);
 };
 
-// Handle customer and vendor login.
-export const loginController = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-): Promise<void> => {
-    try {
-        const result = await loginUser(req.body);
+// Step 2 of sign-up: creates the account and returns a session.
+export const verifyOtpController = async (req: Request, res: Response) => {
+    const result = await verifyRegistrationOtp(req.body.registrationId, req.body.otp);
+    ok(res, result, "Account verified successfully.", 201);
+};
 
-        res.status(200).json({
-            success: true,
-            message: "Login successful.",
-            data: result,
-        });
-    } catch (error) {
-        if (
-            error instanceof Error &&
-            error.message === "Invalid credentials."
-        ) {
-            res.status(401).json({
-                success: false,
-                message: "Invalid credentials.",
-            });
-            return;
-        }
+// Login for customers, vendors and administrators.
+export const loginController = async (req: Request, res: Response) => {
+    const result = await loginUser(req.body);
+    ok(res, result, "Login successful.");
+};
 
-        next(error);
-    }
+// Session restoration.
+export const meController = async (req: Request, res: Response) => {
+    ok(res, { user: await getCurrentUser(currentUserId(req)) });
+};
+
+// JWTs are stateless: the client discards the token.
+export const logoutController = (_req: Request, res: Response) => {
+    ok(res, null, "Logged out successfully.");
 };

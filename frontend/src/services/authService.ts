@@ -1,8 +1,16 @@
 
-import axios from 'axios'
-import api from './api'
+import api, {
+    getApiErrorMessage,
+    request,
+    TOKEN_STORAGE_KEY,
+    USER_STORAGE_KEY,
+} from './api'
 
-export type AccountType = 'CUSTOMER' | 'VENDOR'
+// Roles permitted to authenticate with the platform.
+export type AccountType = 'CUSTOMER' | 'VENDOR' | 'ADMIN'
+
+// Public registration remains restricted to customers and vendors.
+export type RegistrationAccountType = 'CUSTOMER' | 'VENDOR'
 
 export interface AuthUser {
     id: string
@@ -12,13 +20,16 @@ export interface AuthUser {
     role: AccountType
     createdAt?: string
     updatedAt?: string
+    username?: string | null
+    status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
     vendorProfile?: {
         businessName: string
+        businessDescription?: string | null
     } | null
 }
 
 export interface RegistrationRequest {
-    accountType: AccountType
+    accountType: RegistrationAccountType
     fullName: string
     email: string
     phone: string
@@ -33,12 +44,12 @@ export interface LoginCredentials {
     password: string
 }
 
-interface RegistrationResponse {
-    success: boolean
-    message: string
-    data: {
-        user: AuthUser
-    }
+// Returned by POST /auth/register: details are held until OTP verification.
+export interface PendingRegistrationResponse {
+    registrationId: string
+    email: string
+    accountType: RegistrationAccountType
+    otpExpiresAt: string
 }
 
 interface LoginResponse {
@@ -50,43 +61,40 @@ interface LoginResponse {
     }
 }
 
-// Convert backend errors into readable messages.
-const getErrorMessage = (error: unknown): string => {
-    if (axios.isAxiosError<{ message?: string }>(error)) {
-        return (
-            error.response?.data?.message ??
-            'Unable to connect to the server. Please try again.'
-        )
-    }
-
-    if (error instanceof Error) {
-        return error.message
-    }
-
-    return 'An unexpected error occurred.'
+// Persists the authenticated session under the agreed storage keys.
+export const storeSession = (token: string, user: AuthUser): void => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token)
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))
 }
 
-// Register a customer or vendor.
-export const registerAccount = async (
+// Sign-up step 1: the backend validates and holds the registration.
+export const registerAccount = (
     registrationData: RegistrationRequest
-): Promise<AuthUser> => {
-    try {
-        const response = await api.post<RegistrationResponse>(
-            '/auth/register',
-            registrationData
-        )
+): Promise<PendingRegistrationResponse> =>
+    request<PendingRegistrationResponse>(
+        api.post('/auth/register', registrationData)
+    )
 
-        if (!response.data.success) {
-            throw new Error(response.data.message || 'Registration failed.')
-        }
+// Sign-up step 2: the backend verifies the OTP (development OTP: 0000),
+// creates the account and returns a session.
+export const verifyRegistration = async (
+    registrationId: string,
+    otp: string
+): Promise<{ token: string; user: AuthUser }> => {
+    const session = await request<{ token: string; user: AuthUser }>(
+        api.post('/auth/verify-otp', { registrationId, otp })
+    )
 
-        return response.data.data.user
-    } catch (error) {
-        throw new Error(getErrorMessage(error))
-    }
+    storeSession(session.token, session.user)
+    return session
 }
 
-// Authenticate a customer or vendor.
+// Session restoration: fetches the current user for the stored token.
+export const fetchCurrentUser = async (): Promise<AuthUser> =>
+    (await request<{ user: AuthUser }>(api.get('/auth/me'))).user
+
+// Authenticates a customer, vendor or administrator.
+// The backend must authorize the requested account type.
 export const loginAccount = async (
     credentials: LoginCredentials
 ): Promise<{ token: string; user: AuthUser }> => {
@@ -102,11 +110,29 @@ export const loginAccount = async (
 
         const { token, user } = response.data.data
 
-        localStorage.setItem('eventspace_token', token)
-        localStorage.setItem('eventspace_user', JSON.stringify(user))
+        if (user.role !== credentials.accountType) {
+            throw new Error('The authenticated account type does not match the requested portal.')
+        }
+
+        storeSession(token, user)
 
         return { token, user }
     } catch (error) {
-        throw new Error(getErrorMessage(error))
+        throw new Error(getApiErrorMessage(error), { cause: error })
     }
+}
+
+// Notifies the backend (best effort) before the session is cleared.
+export const logoutSession = async (): Promise<void> => {
+    try {
+        await api.post('/auth/logout')
+    } catch {
+        // Stateless JWT: clearing the local session is sufficient.
+    }
+}
+
+// Clears the persisted authentication session.
+export const clearStoredSession = (): void => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    localStorage.removeItem(USER_STORAGE_KEY)
 }

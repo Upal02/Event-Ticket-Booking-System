@@ -1,7 +1,14 @@
 
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+
+import type { AppDispatch, RootState } from '../../store/store'
+import { fetchPublishedEvents } from '../../store/eventSlice'
+
 import CustomerNavbar from '../../components/customer/CustomerNavbar'
-import { events, type Event } from '../../data/events'
+import type { Event } from '../../types/customer/event'
+import { ROUTES } from '../../routes/routePaths'
 
 function formatEventDate(date: string) {
     return new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', {
@@ -11,48 +18,74 @@ function formatEventDate(date: string) {
     })
 }
 
-function EventPoster({ event }: { event: Event }) {
+// Determines whether an event is scheduled for today or a future date.
+function isEventUpcoming(event: Event): boolean {
+    const eventDate = new Date(`${event.date}T00:00:00`)
+    const today = new Date()
+
+    today.setHours(0, 0, 0, 0)
+
+    return eventDate >= today
+}
+
+// Individual event poster.
+function EventPoster({
+    event,
+    onSelect,
+}: {
+    event: Event
+    onSelect: (eventId: string) => void
+}) {
     return (
         <article className="group min-w-0">
-            <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-[#19151A]">
-                <img
-                    src={event.image}
-                    alt={event.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
+            <button
+                type="button"
+                onClick={() => onSelect(event.id)}
+                className="w-full text-left"
+                aria-label={`View details for ${event.title}`}
+            >
+                <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-[#19151A]">
+                    <img
+                        src={event.image}
+                        alt={event.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent opacity-80" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent opacity-80" />
 
-                <div className="absolute bottom-0 left-0 right-0 p-3">
-                    <p className="text-xs font-medium text-white/80">
-                        {event.category}
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                        <p className="text-xs font-medium text-white/80">
+                            {event.category}
+                        </p>
+
+                        <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white sm:text-base">
+                            {event.title}
+                        </h3>
+                    </div>
+                </div>
+
+                <div className="mt-3 space-y-1">
+                    <p className="truncate text-xs text-[#D8C8CC] sm:text-sm">
+                        {event.venue}, {event.city}
                     </p>
 
-                    <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white sm:text-base">
-                        {event.title}
-                    </h3>
+                    <p className="text-xs font-semibold text-[#E05268] sm:text-sm">
+                        From ₹{event.price}
+                    </p>
                 </div>
-            </div>
-
-            <div className="mt-3 space-y-1">
-                <p className="truncate text-xs text-[#D8C8CC] sm:text-sm">
-                    {event.venue}, {event.city}
-                </p>
-
-                <p className="text-xs font-semibold text-[#E05268] sm:text-sm">
-                    From ₹{event.price}
-                </p>
-            </div>
+            </button>
         </article>
     )
 }
 
+// Event category section.
 interface EventSectionProps {
     id: string
     title: string
     subtitle: string
     categoryEvents: Event[]
+    onSelectEvent: (eventId: string) => void
 }
 
 function EventSection({
@@ -60,6 +93,7 @@ function EventSection({
     title,
     subtitle,
     categoryEvents,
+    onSelectEvent,
 }: EventSectionProps) {
     if (categoryEvents.length === 0) {
         return null
@@ -80,7 +114,11 @@ function EventSection({
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                     {categoryEvents.map((event) => (
-                        <EventPoster key={event.id} event={event} />
+                        <EventPoster
+                            key={event.id}
+                            event={event}
+                            onSelect={onSelectEvent}
+                        />
                     ))}
                 </div>
             </div>
@@ -88,7 +126,16 @@ function EventSection({
     )
 }
 
-function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
+// Trending events slider.
+interface TrendingSliderProps {
+    trendingEvents: Event[]
+    onSelectEvent: (eventId: string) => void
+}
+
+function TrendingSlider({
+    trendingEvents,
+    onSelectEvent,
+}: TrendingSliderProps) {
     const [activeIndex, setActiveIndex] = useState(0)
 
     useEffect(() => {
@@ -109,7 +156,7 @@ function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
         return null
     }
 
-    const activeEvent = trendingEvents[activeIndex]
+    const activeEvent = trendingEvents[activeIndex] ?? trendingEvents[0]
 
     const goToPrevious = () => {
         setActiveIndex((currentIndex) =>
@@ -123,7 +170,7 @@ function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
         )
     }
 
-    const exploreEvent = () => {
+    const exploreCollection = () => {
         const sectionId =
             activeEvent.category === 'Movie'
                 ? 'movies'
@@ -197,7 +244,7 @@ function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
                         <div className="mt-8 flex flex-wrap gap-3">
                             <button
                                 type="button"
-                                onClick={exploreEvent}
+                                onClick={() => onSelectEvent(activeEvent.id)}
                                 className="rounded-full bg-[#B4233B] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#B4233B]/20 transition hover:bg-[#E05268]"
                             >
                                 Explore Event
@@ -205,7 +252,7 @@ function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
 
                             <button
                                 type="button"
-                                onClick={exploreEvent}
+                                onClick={exploreCollection}
                                 className="rounded-full border border-white/25 bg-white/[0.06] px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/15"
                             >
                                 View Collection
@@ -214,18 +261,23 @@ function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
                     </div>
 
                     {/* Original event poster */}
-                    <div className="order-1 flex justify-center md:order-2 md:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => onSelectEvent(activeEvent.id)}
+                        aria-label={`View details for ${activeEvent.title}`}
+                        className="order-1 flex justify-center md:order-2 md:justify-end"
+                    >
                         <div className="relative w-52 overflow-hidden rounded-2xl border border-white/15 shadow-2xl shadow-black/50 sm:w-64 lg:w-80">
                             <img
                                 src={activeEvent.image}
                                 alt={activeEvent.title}
-                                className="aspect-[2/3] w-full object-cover"
+                                className="aspect-[2/3] w-full object-cover transition duration-500 hover:scale-105"
                             />
                         </div>
-                    </div>
+                    </button>
                 </div>
 
-                {/* Manual controls are optional; automatic rotation continues */}
+                {/* Slider controls */}
                 {trendingEvents.length > 1 && (
                     <div className="absolute bottom-7 right-5 flex items-center gap-3 sm:right-8 lg:right-12">
                         <button
@@ -269,31 +321,60 @@ function TrendingSlider({ trendingEvents }: { trendingEvents: Event[] }) {
     )
 }
 
+// Customer dashboard.
 function CustomerDashboard() {
     const [searchQuery, setSearchQuery] = useState('')
 
-    // Only published events are visible to customers.
+    const navigate = useNavigate()
+
+    // Read the selected city directly from Redux.
+    const selectedCity = useSelector(
+        (state: RootState) => state.city.selectedCity
+    )
+
+    const dispatch = useDispatch<AppDispatch>()
+    const { events, loading, error } = useSelector(
+        (state: RootState) => state.event
+    )
+
+    // Load published events for the selected city from the backend.
+    useEffect(() => {
+        if (selectedCity) {
+            void dispatch(fetchPublishedEvents({ city: selectedCity.name }))
+        }
+    }, [dispatch, selectedCity])
+
+    // Navigate to the selected event's details page.
+    const handleSelectEvent = (eventId: string) => {
+        navigate(`${ROUTES.customer.events}/${eventId}`)
+    }
+
+    // Only published events belonging to the selected city are visible.
     const publishedEvents = events.filter(
-        (event) => event.status === 'Published'
+        (event) =>
+            event.status === 'Published' &&
+            event.city.toLowerCase() === selectedCity?.name.toLowerCase()
     )
 
     // Live search across event details.
+    const normalizedSearchQuery = searchQuery.trim().toLowerCase()
+
     const filteredEvents = publishedEvents.filter((event) =>
         `${event.title} ${event.category} ${event.city} ${event.venue}`
             .toLowerCase()
-            .includes(searchQuery.trim().toLowerCase())
+            .includes(normalizedSearchQuery)
     )
 
-    // Upcoming events are selected using the existing event data property.
+    // Upcoming events are calculated from their actual dates.
     const upcomingEvents = filteredEvents
-        .filter((event) => event.isUpcoming)
+        .filter(isEventUpcoming)
         .sort((first, second) =>
             first.date.localeCompare(second.date)
         )
 
-    // Featured events are selected from upcoming events.
+    // Trending events belong to the selected city.
     const trendingEvents = publishedEvents
-        .filter((event) => event.isUpcoming)
+        .filter(isEventUpcoming)
         .sort((first, second) =>
             first.date.localeCompare(second.date)
         )
@@ -318,7 +399,10 @@ function CustomerDashboard() {
                 suggestions={publishedEvents}
             />
 
-            <TrendingSlider trendingEvents={trendingEvents} />
+            <TrendingSlider
+                trendingEvents={trendingEvents}
+                onSelectEvent={handleSelectEvent}
+            />
 
             {/* Search results status */}
             {searchQuery.trim() && (
@@ -328,6 +412,7 @@ function CustomerDashboard() {
                             <p className="text-lg font-semibold text-white">
                                 Search Results
                             </p>
+
                             <p className="mt-1 text-sm text-[#998A90]">
                                 {filteredEvents.length} matching events for "{searchQuery}"
                             </p>
@@ -350,6 +435,7 @@ function CustomerDashboard() {
                 title="Upcoming Events"
                 subtitle="Don't miss what's happening next."
                 categoryEvents={upcomingEvents}
+                onSelectEvent={handleSelectEvent}
             />
 
             {/* Movies */}
@@ -358,6 +444,7 @@ function CustomerDashboard() {
                 title="Explore Movies"
                 subtitle="Find your next favourite movie."
                 categoryEvents={movies}
+                onSelectEvent={handleSelectEvent}
             />
 
             {/* Concerts */}
@@ -366,6 +453,7 @@ function CustomerDashboard() {
                 title="Live Concerts"
                 subtitle="Experience music, energy and unforgettable performances."
                 categoryEvents={concerts}
+                onSelectEvent={handleSelectEvent}
             />
 
             {/* Private Events */}
@@ -374,6 +462,7 @@ function CustomerDashboard() {
                 title="Private Events"
                 subtitle="Discover celebrations, parties and special experiences."
                 categoryEvents={privateEvents}
+                onSelectEvent={handleSelectEvent}
             />
 
             {/* No search results */}
@@ -382,8 +471,30 @@ function CustomerDashboard() {
                     <h2 className="text-2xl font-bold text-white">
                         No events found
                     </h2>
+
                     <p className="mt-3 text-sm text-[#998A90]">
-                        Try another event name, category or city.
+                        Try another event name or category in {selectedCity?.name}.
+                    </p>
+                </div>
+            )}
+
+            {/* No events available in selected city */}
+            {!searchQuery.trim() && publishedEvents.length === 0 && (
+                <div className="px-5 py-20 text-center">
+                    <h2 className="text-2xl font-bold text-white">
+                        {loading
+                            ? 'Loading events...'
+                            : error
+                                ? 'Unable to load events'
+                                : 'No events available yet'}
+                    </h2>
+
+                    <p className="mt-3 text-sm text-[#998A90]">
+                        {error
+                            ? error
+                            : loading
+                                ? `Fetching events in ${selectedCity?.name}.`
+                                : `There are currently no published events in ${selectedCity?.name}. Please check back later.`}
                     </p>
                 </div>
             )}

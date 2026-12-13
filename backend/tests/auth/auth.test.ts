@@ -1,91 +1,91 @@
 
-import { describe, expect, it } from "vitest";
-import request from "supertest";
-import app from "../../src/app.js";
+import { afterAll, describe, expect, it } from "vitest";
 
-const createUniqueId = () =>
-    `${Date.now()}${Math.floor(Math.random() * 10000)}`;
+import {
+    api,
+    cleanupTestUsers,
+    createAccount,
+    registrationData,
+} from "../helpers.js";
 
-describe("POST /api/auth/register", () => {
-    it("should register a customer with valid details", async () => {
-        const uniqueId = createUniqueId();
+afterAll(cleanupTestUsers);
 
-        const customerData = {
+describe("POST /api/auth/register + /verify-otp", () => {
+    it("should hold a customer registration until the OTP is verified", async () => {
+        const data = registrationData("CUSTOMER");
+
+        const registration = await api().post("/api/auth/register").send(data);
+
+        expect(registration.status).toBe(202);
+        expect(registration.body.success).toBe(true);
+        expect(registration.body.data.registrationId).toBeTypeOf("string");
+
+        // No account exists before verification.
+        const login = await api().post("/api/auth/login").send({
             accountType: "CUSTOMER",
-            fullName: "Test Customer",
-            email: `customer${uniqueId}@example.com`,
-            phone: `+919${uniqueId.slice(-9)}`,
-            password: "SecurePass123!",
-            confirmPassword: "SecurePass123!",
-        };
-
-        const response = await request(app)
-            .post("/api/auth/register")
-            .send(customerData);
-
-        expect(response.status).toBe(201);
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.user.email).toBe(customerData.email);
-        expect(response.body.data.user.role).toBe("CUSTOMER");
-        expect(response.body.data.user.passwordHash).toBeUndefined();
+            identity: data.email,
+            password: data.password,
+        });
+        expect(login.status).toBe(401);
     });
 
-    it("should register a vendor with valid details", async () => {
-        const uniqueId = createUniqueId();
+    it("should create a customer and return a session on OTP 0000", async () => {
+        const { data, token, user } = await createAccount("CUSTOMER");
 
-        const vendorData = {
-            accountType: "VENDOR",
-            businessName: "Test Events",
-            fullName: "Test Vendor",
-            email: `vendor${uniqueId}@example.com`,
-            phone: `+919${uniqueId.slice(-9)}`,
-            password: "SecurePass123!",
-            confirmPassword: "SecurePass123!",
-        };
+        expect(token).toBeTypeOf("string");
+        expect(user.email).toBe(data.email);
+        expect(user.role).toBe("CUSTOMER");
+        expect(user.passwordHash).toBeUndefined();
+    });
 
-        const response = await request(app)
+    it("should create a vendor with a business profile", async () => {
+        const { data, user } = await createAccount("VENDOR");
+
+        expect(user.role).toBe("VENDOR");
+        expect(user.vendorProfile.businessName).toBe(data.businessName);
+    });
+
+    it("should reject an incorrect OTP", async () => {
+        const registration = await api()
             .post("/api/auth/register")
-            .send(vendorData);
+            .send(registrationData("CUSTOMER"));
 
-        expect(response.status).toBe(201);
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.user.email).toBe(vendorData.email);
-        expect(response.body.data.user.role).toBe("VENDOR");
-        expect(response.body.data.user.passwordHash).toBeUndefined();
-        expect(response.body.data.user.vendorProfile.businessName)
-            .toBe(vendorData.businessName);
+        const response = await api().post("/api/auth/verify-otp").send({
+            registrationId: registration.body.data.registrationId,
+            otp: "1234",
+        });
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+    });
+
+    it("should reject duplicate email registration", async () => {
+        const { data } = await createAccount("CUSTOMER");
+
+        const response = await api()
+            .post("/api/auth/register")
+            .send({ ...registrationData("CUSTOMER"), email: data.email });
+
+        expect(response.status).toBe(409);
     });
 
     it("should reject registration when passwords do not match", async () => {
-        const customerData = {
-            accountType: "CUSTOMER",
-            fullName: "Test Customer",
-            email: "customer@example.com",
-            phone: "+919876543210",
-            password: "SecurePass123!",
-            confirmPassword: "DifferentPass123!",
-        };
-
-        const response = await request(app)
+        const response = await api()
             .post("/api/auth/register")
-            .send(customerData);
+            .send(registrationData("CUSTOMER", { confirmPassword: "DifferentPass123!" }));
 
         expect(response.status).toBe(400);
         expect(response.body.success).toBe(false);
     });
 
     it("should reject public admin registration", async () => {
-        const adminData = {
+        const response = await api().post("/api/auth/register").send({
             accountType: "ADMIN",
             fullName: "Test Admin",
             email: "admin@example.com",
             password: "SecurePass123!",
             confirmPassword: "SecurePass123!",
-        };
-
-        const response = await request(app)
-            .post("/api/auth/register")
-            .send(adminData);
+        });
 
         expect(response.status).toBe(400);
         expect(response.body.success).toBe(false);
@@ -93,126 +93,120 @@ describe("POST /api/auth/register", () => {
 });
 
 describe("POST /api/auth/login", () => {
-    let testCounter = 0;
-
-    const createTestAccount = async (
-        accountType: "CUSTOMER" | "VENDOR"
-    ) => {
-        testCounter++;
-
-        const uniqueId = `${Date.now()}${testCounter}`;
-
-        const userData = {
-            accountType,
-            fullName: "Login Test User",
-            email: `login${uniqueId}@example.com`,
-            phone: `+919${uniqueId.slice(-9)}`,
-            password: "SecurePass123!",
-            confirmPassword: "SecurePass123!",
-            ...(accountType === "VENDOR"
-                ? { businessName: "Login Test Events" }
-                : {}),
-        };
-
-        const registration = await request(app)
-            .post("/api/auth/register")
-            .send(userData);
-
-        expect(registration.status).toBe(201);
-
-        return userData;
-    };
-
     it("should allow a customer to login using email", async () => {
-        const user = await createTestAccount("CUSTOMER");
+        const { data } = await createAccount("CUSTOMER");
 
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                accountType: "CUSTOMER",
-                identity: user.email,
-                password: user.password,
-            });
+        const response = await api().post("/api/auth/login").send({
+            accountType: "CUSTOMER",
+            identity: data.email,
+            password: data.password,
+        });
 
         expect(response.status).toBe(200);
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.token).toBeDefined();
+        expect(response.body.data.token).toBeTypeOf("string");
         expect(response.body.data.user.role).toBe("CUSTOMER");
     });
 
     it("should allow a customer to login using phone", async () => {
-        const user = await createTestAccount("CUSTOMER");
+        const { data } = await createAccount("CUSTOMER");
 
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                accountType: "CUSTOMER",
-                identity: user.phone,
-                password: user.password,
-            });
+        const response = await api().post("/api/auth/login").send({
+            accountType: "CUSTOMER",
+            identity: data.phone,
+            password: data.password,
+        });
 
         expect(response.status).toBe(200);
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.token).toBeDefined();
     });
 
     it("should allow a vendor to login using email", async () => {
-        const user = await createTestAccount("VENDOR");
+        const { data } = await createAccount("VENDOR");
 
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                accountType: "VENDOR",
-                identity: user.email,
-                password: user.password,
-            });
+        const response = await api().post("/api/auth/login").send({
+            accountType: "VENDOR",
+            identity: data.email,
+            password: data.password,
+        });
 
         expect(response.status).toBe(200);
-        expect(response.body.success).toBe(true);
-        expect(response.body.data.token).toBeDefined();
         expect(response.body.data.user.role).toBe("VENDOR");
     });
 
-    it("should reject login with an incorrect password", async () => {
-        const user = await createTestAccount("CUSTOMER");
+    it("should allow the seeded admin to login by username", async () => {
+        const response = await api().post("/api/auth/login").send({
+            accountType: "ADMIN",
+            identity: "admin",
+            password: process.env.SEED_ADMIN_PASSWORD || "Admin@12345",
+        });
 
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                accountType: "CUSTOMER",
-                identity: user.email,
-                password: "WrongPassword123!",
-            });
+        expect(response.status).toBe(200);
+        expect(response.body.data.user.role).toBe("ADMIN");
+    });
+
+    it("should reject login with an incorrect password", async () => {
+        const { data } = await createAccount("CUSTOMER");
+
+        const response = await api().post("/api/auth/login").send({
+            accountType: "CUSTOMER",
+            identity: data.email,
+            password: "WrongPassword123!",
+        });
 
         expect(response.status).toBe(401);
-        expect(response.body.success).toBe(false);
+        expect(response.body.message).toBe("Invalid credentials.");
     });
 
     it("should reject login for a non-existent account", async () => {
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                accountType: "CUSTOMER",
-                identity: "nonexistent@example.com",
-                password: "SecurePass123!",
-            });
+        const response = await api().post("/api/auth/login").send({
+            accountType: "CUSTOMER",
+            identity: "missing.account@example.com",
+            password: "SecurePass123!",
+        });
 
         expect(response.status).toBe(401);
-        expect(response.body.success).toBe(false);
     });
 
     it("should reject a customer attempting vendor login", async () => {
-        const user = await createTestAccount("CUSTOMER");
+        const { data } = await createAccount("CUSTOMER");
 
-        const response = await request(app)
-            .post("/api/auth/login")
-            .send({
-                accountType: "VENDOR",
-                identity: user.email,
-                password: user.password,
-            });
+        const response = await api().post("/api/auth/login").send({
+            accountType: "VENDOR",
+            identity: data.email,
+            password: data.password,
+        });
 
         expect(response.status).toBe(401);
-        expect(response.body.success).toBe(false);
+    });
+});
+
+describe("Session endpoints and middleware", () => {
+    it("should restore the session with GET /api/auth/me", async () => {
+        const { token, user } = await createAccount("CUSTOMER");
+
+        const response = await api()
+            .get("/api/auth/me")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.user.id).toBe(user.id);
+    });
+
+    it("should return 401 without a token and for an invalid token", async () => {
+        expect((await api().get("/api/auth/me")).status).toBe(401);
+
+        const response = await api()
+            .get("/api/auth/me")
+            .set("Authorization", "Bearer not-a-real-token");
+        expect(response.status).toBe(401);
+    });
+
+    it("should return 403 when a customer calls an admin endpoint", async () => {
+        const { token } = await createAccount("CUSTOMER");
+
+        const response = await api()
+            .get("/api/admin/customers")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(403);
     });
 });

@@ -28,6 +28,7 @@ export type VendorProfileMinAggregateOutputType = {
   id: string | null
   userId: string | null
   businessName: string | null
+  businessDescription: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -36,6 +37,7 @@ export type VendorProfileMaxAggregateOutputType = {
   id: string | null
   userId: string | null
   businessName: string | null
+  businessDescription: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -44,6 +46,7 @@ export type VendorProfileCountAggregateOutputType = {
   id: number
   userId: number
   businessName: number
+  businessDescription: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -54,6 +57,7 @@ export type VendorProfileMinAggregateInputType = {
   id?: true
   userId?: true
   businessName?: true
+  businessDescription?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -62,6 +66,7 @@ export type VendorProfileMaxAggregateInputType = {
   id?: true
   userId?: true
   businessName?: true
+  businessDescription?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -70,6 +75,7 @@ export type VendorProfileCountAggregateInputType = {
   id?: true
   userId?: true
   businessName?: true
+  businessDescription?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -151,6 +157,7 @@ export type VendorProfileGroupByOutputType = {
   id: string
   userId: string
   businessName: string
+  businessDescription: string | null
   createdAt: Date
   updatedAt: Date
   _count: VendorProfileCountAggregateOutputType | null
@@ -180,6 +187,7 @@ export type VendorProfileWhereInput = {
   id?: Prisma.UuidFilter<"VendorProfile"> | string
   userId?: Prisma.UuidFilter<"VendorProfile"> | string
   businessName?: Prisma.StringFilter<"VendorProfile"> | string
+  businessDescription?: Prisma.StringNullableFilter<"VendorProfile"> | string | null
   createdAt?: Prisma.DateTimeFilter<"VendorProfile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VendorProfile"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -189,6 +197,7 @@ export type VendorProfileOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  businessDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -201,6 +210,7 @@ export type VendorProfileWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.VendorProfileWhereInput[]
   NOT?: Prisma.VendorProfileWhereInput | Prisma.VendorProfileWhereInput[]
   businessName?: Prisma.StringFilter<"VendorProfile"> | string
+  businessDescription?: Prisma.StringNullableFilter<"VendorProfile"> | string | null
   createdAt?: Prisma.DateTimeFilter<"VendorProfile"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VendorProfile"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -210,6 +220,7 @@ export type VendorProfileOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  businessDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.VendorProfileCountOrderByAggregateInput
@@ -224,6 +235,7 @@ export type VendorProfileScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"VendorProfile"> | string
   userId?: Prisma.UuidWithAggregatesFilter<"VendorProfile"> | string
   businessName?: Prisma.StringWithAggregatesFilter<"VendorProfile"> | string
+  businessDescription?: Prisma.StringNullableWithAggregatesFilter<"VendorProfile"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"VendorProfile"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"VendorProfile"> | Date | string
 }
@@ -231,6 +243,7 @@ export type VendorProfileScalarWhereWithAggregatesInput = {
 export type VendorProfileCreateInput = {
   id?: string
   businessName: string
+  businessDescription?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutVendorProfileInput
@@ -240,6 +253,7 @@ export type VendorProfileUncheckedCreateInput = {
   id?: string
   userId: string
   businessName: string
+  businessDescription?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -247,6 +261,7 @@ export type VendorProfileUncheckedCreateInput = {
 export type VendorProfileUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  businessDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutVendorProfileNestedInput
@@ -256,6 +271,7 @@ export type VendorProfileUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  businessDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -264,6 +280,7 @@ export type VendorProfileCreateManyInput = {
   id?: string
   userId: string
   businessName: string
+  businessDescription?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -271,6 +288,7 @@ export type VendorProfileCreateManyInput = {
 export type VendorProfileUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  businessDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -279,6 +297,7 @@ export type VendorProfileUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  businessDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -292,6 +311,7 @@ export type VendorProfileCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  businessDescription?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -300,6 +320,7 @@ export type VendorProfileMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  businessDescription?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -308,6 +329,7 @@ export type VendorProfileMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   businessName?: Prisma.SortOrder
+  businessDescription?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -347,6 +369,7 @@ export type VendorProfileUncheckedUpdateOneWithoutUserNestedInput = {
 export type VendorProfileCreateWithoutUserInput = {
   id?: string
   businessName: string
+  businessDescription?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -354,6 +377,7 @@ export type VendorProfileCreateWithoutUserInput = {
 export type VendorProfileUncheckedCreateWithoutUserInput = {
   id?: string
   businessName: string
+  businessDescription?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -377,6 +401,7 @@ export type VendorProfileUpdateToOneWithWhereWithoutUserInput = {
 export type VendorProfileUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  businessDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -384,6 +409,7 @@ export type VendorProfileUpdateWithoutUserInput = {
 export type VendorProfileUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  businessDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -394,6 +420,7 @@ export type VendorProfileSelect<ExtArgs extends runtime.Types.Extensions.Interna
   id?: boolean
   userId?: boolean
   businessName?: boolean
+  businessDescription?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -403,6 +430,7 @@ export type VendorProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   id?: boolean
   userId?: boolean
   businessName?: boolean
+  businessDescription?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -412,6 +440,7 @@ export type VendorProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   id?: boolean
   userId?: boolean
   businessName?: boolean
+  businessDescription?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -421,11 +450,12 @@ export type VendorProfileSelectScalar = {
   id?: boolean
   userId?: boolean
   businessName?: boolean
+  businessDescription?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type VendorProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "businessName" | "createdAt" | "updatedAt", ExtArgs["result"]["vendorProfile"]>
+export type VendorProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "businessName" | "businessDescription" | "createdAt" | "updatedAt", ExtArgs["result"]["vendorProfile"]>
 export type VendorProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -445,6 +475,7 @@ export type $VendorProfilePayload<ExtArgs extends runtime.Types.Extensions.Inter
     id: string
     userId: string
     businessName: string
+    businessDescription: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["vendorProfile"]>
@@ -874,6 +905,7 @@ export interface VendorProfileFieldRefs {
   readonly id: Prisma.FieldRef<"VendorProfile", 'String'>
   readonly userId: Prisma.FieldRef<"VendorProfile", 'String'>
   readonly businessName: Prisma.FieldRef<"VendorProfile", 'String'>
+  readonly businessDescription: Prisma.FieldRef<"VendorProfile", 'String'>
   readonly createdAt: Prisma.FieldRef<"VendorProfile", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"VendorProfile", 'DateTime'>
 }

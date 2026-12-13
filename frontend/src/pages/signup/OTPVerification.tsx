@@ -9,12 +9,10 @@ import type { RootState, AppDispatch } from '../../store/store'
 import {
     verifyRegistrationOtp,
     clearPendingRegistration,
-    registerUser,
 } from '../../store/authSlice'
 
 import { ROUTES } from '../../routes/routePaths'
 
-const DEMO_OTP = '0000'
 
 function OTPVerification() {
     const [otp, setOtp] = useState('')
@@ -25,13 +23,21 @@ function OTPVerification() {
 
     const {
         pendingRegistration,
-        otpVerified,
         registrationStatus,
         registrationError,
+        user,
     } = useSelector((state: RootState) => state.auth)
 
     if (!pendingRegistration) {
-        return <Navigate to={ROUTES.customer.signup} replace />
+        // Just verified: go to the new account's home instead of sign-up.
+        const target =
+            user?.role === 'VENDOR'
+                ? ROUTES.vendor.dashboard
+                : user?.role === 'CUSTOMER'
+                    ? ROUTES.customer.cities
+                    : ROUTES.customer.signup
+
+        return <Navigate to={target} replace />
     }
 
     const isSubmitting = registrationStatus === 'loading'
@@ -40,37 +46,29 @@ function OTPVerification() {
         event.preventDefault()
         setMessage('')
 
-        if (!otpVerified) {
-            if (otp !== DEMO_OTP) {
-                setMessage('Invalid OTP. Please enter 0000.')
-                return
-            }
-
-            dispatch(verifyRegistrationOtp())
+        if (!/^\d{4}$/.test(otp)) {
+            setMessage('Please enter the 4-digit OTP.')
+            return
         }
 
-        // TEMPORARY DIAGNOSTIC: Inspect the exact Redux registration data.
-        
+        const role = pendingRegistration.role
 
         try {
-            await dispatch(registerUser(pendingRegistration)).unwrap()
+            // The backend verifies the OTP, creates the account and
+            // returns the session (stored by the thunk).
+            await dispatch(verifyRegistrationOtp(otp)).unwrap()
 
-            const loginPath =
-                pendingRegistration.role === 'VENDOR'
-                    ? ROUTES.vendor.login
-                    : ROUTES.customer.login
-
-            navigate(loginPath, {
-                replace: true,
-                state: {
-                    registrationSuccess: true,
-                },
-            })
+            navigate(
+                role === 'VENDOR'
+                    ? ROUTES.vendor.dashboard
+                    : ROUTES.customer.cities,
+                { replace: true },
+            )
         } catch (error) {
             setMessage(
                 typeof error === 'string'
                     ? error
-                    : 'Registration failed. Please try again.'
+                    : 'Verification failed. Please try again.'
             )
         }
     }
@@ -127,15 +125,15 @@ function OTPVerification() {
                             setMessage('')
                         }}
                         placeholder="0000"
-                        required={!otpVerified}
-                        disabled={otpVerified || isSubmitting}
+                        required
+                        disabled={isSubmitting}
                         className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-4 text-center text-2xl font-semibold tracking-[0.8em] text-white outline-none transition placeholder:text-[#998A90] focus:border-[#B4233B] focus:ring-2 focus:ring-[#B4233B]/20 disabled:opacity-60"
                     />
                 </div>
 
                 <div className="rounded-xl border border-[#B4233B]/30 bg-[#B4233B]/[0.07] p-3">
                     <p className="text-sm text-[#F0B8C1]">
-                        Demo OTP: 0000
+                        Development OTP: 0000 (verified by the server; no SMS is sent)
                     </p>
                 </div>
 
@@ -148,25 +146,14 @@ function OTPVerification() {
                     </p>
                 )}
 
-                {otpVerified && isSubmitting && (
-                    <p
-                        role="status"
-                        className="text-center text-sm text-[#D8C8CC]"
-                    >
-                        OTP verified. Creating your account...
-                    </p>
-                )}
-
                 <button
                     type="submit"
                     disabled={isSubmitting}
                     className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {isSubmitting
-                        ? 'Creating Account...'
-                        : otpVerified
-                            ? 'Try Registration Again'
-                            : 'Verify OTP & Create Account'}
+                        ? 'Verifying...'
+                        : 'Verify OTP & Create Account'}
                 </button>
 
                 <button

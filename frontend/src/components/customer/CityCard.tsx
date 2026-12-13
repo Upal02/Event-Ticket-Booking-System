@@ -1,5 +1,5 @@
 
-import type { City } from '../../data/cities'
+import type { City } from '../../types/customer/city'
 
 interface CityCardProps {
     city: City

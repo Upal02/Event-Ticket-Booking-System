@@ -10,7 +10,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "db:migrate": "prisma migrate deploy --config prisma7.config.ts",
+    "db:migrate:dev": "prisma migrate dev --config prisma7.config.ts",
+    "db:generate": "prisma generate --config prisma7.config.ts",
+    "db:validate": "prisma validate --config prisma7.config.ts",
+    "seed": "tsx prisma/seed.ts",
+    "create-admin": "tsx src/scripts/createAdmin.ts"
   },
   "keywords": [],
   "type": "module",

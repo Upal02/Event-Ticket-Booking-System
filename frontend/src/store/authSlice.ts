@@ -7,10 +7,25 @@ import {
 
 import {
     registerAccount,
+    verifyRegistration,
+    loginAccount,
+    logoutSession,
+    clearStoredSession,
+    storeSession,
     type AuthUser,
+    type LoginCredentials,
+    type RegistrationAccountType,
 } from '../services/authService'
+import {
+    TOKEN_STORAGE_KEY,
+    USER_STORAGE_KEY,
+} from '../services/api'
 
-export type UserRole = 'CUSTOMER' | 'VENDOR'
+// ============================================
+// TYPES
+// ============================================
+
+export type UserRole = RegistrationAccountType
 
 export interface RegistrationData {
     fullName: string
@@ -21,81 +36,263 @@ export interface RegistrationData {
     businessName?: string
 }
 
+// Registration held by the backend while awaiting OTP (no password kept).
+export type PendingRegistration = Omit<RegistrationData, 'password'> & {
+    registrationId: string
+    otpExpiresAt: string
+}
+
+interface AuthSession {
+    user: AuthUser
+    token: string
+}
+
 interface AuthState {
-    pendingRegistration: RegistrationData | null
+    user: AuthUser | null
+    token: string | null
+    isAuthenticated: boolean
+
+    loginStatus: 'idle' | 'loading' | 'succeeded' | 'failed'
+    loginError: string | null
+
+    pendingRegistration: PendingRegistration | null
     otpVerified: boolean
     registrationStatus: 'idle' | 'loading' | 'succeeded' | 'failed'
     registrationError: string | null
 }
 
+// ============================================
+// SESSION RESTORATION
+// ============================================
+
+// Reads the JWT "exp" claim. The backend still verifies the signature;
+// this only avoids restoring a session that has already expired.
+const isTokenExpired = (token: string): boolean => {
+    try {
+        const payloadSegment = token.split('.')[1]
+
+        if (!payloadSegment) return true
+
+        const base64 = payloadSegment.replace(/-/g, '+').replace(/_/g, '/')
+        const payload = JSON.parse(atob(base64)) as { exp?: number }
+
+        return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()
+    } catch {
+        return true
+    }
+}
+
+// Restores a valid persisted session, clearing invalid or expired ones.
+export const getStoredSession = (): AuthSession | null => {
+    if (typeof window === 'undefined') {
+        return null
+    }
+
+    try {
+        const token = localStorage.getItem(TOKEN_STORAGE_KEY)
+        const storedUser = localStorage.getItem(USER_STORAGE_KEY)
+
+        if (!token || !storedUser) {
+            return null
+        }
+
+        const user = JSON.parse(storedUser) as AuthUser
+
+        if (
+            isTokenExpired(token) ||
+            !user.id ||
+            !['CUSTOMER', 'VENDOR', 'ADMIN'].includes(user.role)
+        ) {
+            clearStoredSession()
+            return null
+        }
+
+        return { user, token }
+    } catch {
+        clearStoredSession()
+        return null
+    }
+}
+
+const storedSession = getStoredSession()
+
+// ============================================
+// INITIAL STATE
+// ============================================
+
 const initialState: AuthState = {
+    user: storedSession?.user ?? null,
+    token: storedSession?.token ?? null,
+    isAuthenticated: Boolean(storedSession),
+
+    loginStatus: 'idle',
+    loginError: null,
+
     pendingRegistration: null,
     otpVerified: false,
     registrationStatus: 'idle',
     registrationError: null,
 }
 
-// Register only after the frontend OTP check succeeds.
+// ============================================
+// LOGIN THUNK
+// ============================================
+
+// Retained for compatibility with existing application code.
+// Login pages may also call loginAccount directly through Axios.
+export const loginUser = createAsyncThunk<
+    AuthSession,
+    LoginCredentials,
+    { rejectValue: string }
+>(
+    'auth/loginUser',
+    async (credentials, { rejectWithValue }) => {
+        try {
+            return await loginAccount(credentials)
+        } catch (error) {
+            return rejectWithValue(
+                error instanceof Error
+                    ? error.message
+                    : 'Login failed. Please try again.',
+            )
+        }
+    },
+)
+
+// ============================================
+// REGISTRATION AND OTP THUNKS
+// ============================================
+
+// Step 1: submit sign-up details; the backend validates and holds them.
 export const registerUser = createAsyncThunk<
-    AuthUser,
+    PendingRegistration,
     RegistrationData,
+    { rejectValue: string }
+>(
+    'auth/registerUser',
+    async (registrationData, { rejectWithValue }) => {
+        try {
+            const pending = await registerAccount({
+                accountType: registrationData.role,
+                fullName: registrationData.fullName,
+                email: registrationData.email,
+                phone: registrationData.phone,
+                password: registrationData.password,
+                confirmPassword: registrationData.password,
+                ...(registrationData.role === 'VENDOR'
+                    ? { businessName: registrationData.businessName }
+                    : {}),
+            })
+
+            // The password is never kept in Redux.
+            return {
+                fullName: registrationData.fullName,
+                email: registrationData.email,
+                phone: registrationData.phone,
+                role: registrationData.role,
+                ...(registrationData.businessName
+                    ? { businessName: registrationData.businessName }
+                    : {}),
+                registrationId: pending.registrationId,
+                otpExpiresAt: pending.otpExpiresAt,
+            }
+        } catch (error) {
+            return rejectWithValue(
+                error instanceof Error
+                    ? error.message
+                    : 'Registration failed. Please try again.',
+            )
+        }
+    },
+)
+
+// Step 2: the backend verifies the OTP, creates the account and
+// returns a session (development OTP: 0000).
+export const verifyRegistrationOtp = createAsyncThunk<
+    AuthSession,
+    string,
     {
         state: { auth: AuthState }
         rejectValue: string
     }
 >(
-    'auth/registerUser',
-    async (registrationData, { getState, rejectWithValue }) => {
-        const { auth } = getState()
+    'auth/verifyRegistrationOtp',
+    async (otp, { getState, rejectWithValue }) => {
+        const pending = getState().auth.pendingRegistration
 
-        if (!auth.otpVerified) {
-            return rejectWithValue('Please verify your OTP first.')
-        }
-
-        if (!auth.pendingRegistration) {
-            return rejectWithValue('Registration details are missing.')
-        }
-
-        const requestData = {
-            accountType: registrationData.role,
-            fullName: registrationData.fullName,
-            email: registrationData.email,
-            phone: registrationData.phone,
-            password: registrationData.password,
-            confirmPassword: registrationData.password,
-            ...(registrationData.role === 'VENDOR'
-                ? { businessName: registrationData.businessName }
-                : {}),
+        if (!pending) {
+            return rejectWithValue('Registration details are missing. Please sign up again.')
         }
 
         try {
-            return await registerAccount(requestData)
+            return await verifyRegistration(pending.registrationId, otp)
         } catch (error) {
             return rejectWithValue(
                 error instanceof Error
                     ? error.message
-                    : 'Registration failed. Please try again.'
+                    : 'OTP verification failed. Please try again.',
             )
         }
-    }
+    },
 )
+
+// ============================================
+// LOGOUT THUNK
+// ============================================
+
+// Clears the browser session and Redux authentication state.
+export const logoutUser = createAsyncThunk(
+    'auth/logoutUser',
+    async () => {
+        // Clear locally first so the UI never shows a stale session.
+        const hadToken = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY))
+        clearStoredSession()
+
+        if (hadToken) {
+            void logoutSession()
+        }
+    },
+)
+
+// ============================================
+// AUTH SLICE
+// ============================================
 
 const authSlice = createSlice({
     name: 'auth',
     initialState,
+
     reducers: {
+        // Updates the authenticated session after direct API login.
+        setAuthSession: (
+            state,
+            action: PayloadAction<AuthSession>,
+        ) => {
+            state.user = action.payload.user
+            state.token = action.payload.token
+            state.isAuthenticated = true
+            state.loginStatus = 'succeeded'
+            state.loginError = null
+        },
+
+        // Keeps the stored user in sync after a profile update.
+        updateAuthUser: (state, action: PayloadAction<AuthUser>) => {
+            state.user = action.payload
+
+            if (state.token) {
+                storeSession(state.token, action.payload)
+            }
+        },
+
+        // Registration and OTP
         setPendingRegistration: (
             state,
-            action: PayloadAction<RegistrationData>
+            action: PayloadAction<PendingRegistration>,
         ) => {
             state.pendingRegistration = action.payload
             state.otpVerified = false
             state.registrationStatus = 'idle'
             state.registrationError = null
-        },
-
-        verifyRegistrationOtp: (state) => {
-            state.otpVerified = true
         },
 
         clearPendingRegistration: (state) => {
@@ -104,17 +301,46 @@ const authSlice = createSlice({
             state.registrationStatus = 'idle'
             state.registrationError = null
         },
+
+        // Clears Redux authentication state.
+        clearAuthSession: (state) => {
+            state.user = null
+            state.token = null
+            state.isAuthenticated = false
+            state.loginStatus = 'idle'
+            state.loginError = null
+        },
     },
+
     extraReducers: (builder) => {
         builder
+            // Login
+            .addCase(loginUser.pending, (state) => {
+                state.loginStatus = 'loading'
+                state.loginError = null
+            })
+            .addCase(loginUser.fulfilled, (state, action) => {
+                state.user = action.payload.user
+                state.token = action.payload.token
+                state.isAuthenticated = true
+                state.loginStatus = 'succeeded'
+                state.loginError = null
+            })
+            .addCase(loginUser.rejected, (state, action) => {
+                state.loginStatus = 'failed'
+                state.loginError =
+                    action.payload || 'Login failed.'
+            })
+
+            // Registration
             .addCase(registerUser.pending, (state) => {
                 state.registrationStatus = 'loading'
                 state.registrationError = null
             })
-            .addCase(registerUser.fulfilled, (state) => {
-                state.pendingRegistration = null
+            .addCase(registerUser.fulfilled, (state, action) => {
+                state.pendingRegistration = action.payload
                 state.otpVerified = false
-                state.registrationStatus = 'succeeded'
+                state.registrationStatus = 'idle'
                 state.registrationError = null
             })
             .addCase(registerUser.rejected, (state, action) => {
@@ -122,13 +348,48 @@ const authSlice = createSlice({
                 state.registrationError =
                     action.payload || 'Registration failed.'
             })
+
+            // OTP verification establishes the session.
+            .addCase(verifyRegistrationOtp.pending, (state) => {
+                state.registrationStatus = 'loading'
+                state.registrationError = null
+            })
+            .addCase(verifyRegistrationOtp.fulfilled, (state, action) => {
+                state.user = action.payload.user
+                state.token = action.payload.token
+                state.isAuthenticated = true
+                state.pendingRegistration = null
+                state.otpVerified = true
+                state.registrationStatus = 'succeeded'
+                state.registrationError = null
+            })
+            .addCase(verifyRegistrationOtp.rejected, (state, action) => {
+                state.registrationStatus = 'failed'
+                state.registrationError =
+                    action.payload || 'OTP verification failed.'
+            })
+
+            // Logout
+            .addCase(logoutUser.fulfilled, (state) => {
+                state.user = null
+                state.token = null
+                state.isAuthenticated = false
+                state.loginStatus = 'idle'
+                state.loginError = null
+            })
     },
 })
 
+// ============================================
+// ACTION EXPORTS
+// ============================================
+
 export const {
+    setAuthSession,
     setPendingRegistration,
-    verifyRegistrationOtp,
+    updateAuthUser,
     clearPendingRegistration,
+    clearAuthSession,
 } = authSlice.actions
 
 export default authSlice.reducer

@@ -1,17 +1,30 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import type { AppDispatch, RootState } from '../../store/store'
+import { fetchCities, selectCity } from '../../store/citySlice'
+import { ROUTES } from '../../routes/routePaths'
 
-import { cities, type City } from '../../data/cities'
-import { useCity } from '../../context/CityContext'
+import type { City } from '../../types/customer/city'
 
 import CityCard from '../../components/customer/CityCard'
+import CustomerProfileButton from '../../components/customer/CustomerProfileButton'
 
 function CitySelection() {
     const [searchQuery, setSearchQuery] = useState('')
 
-    const { selectCity } = useCity()
+    const dispatch = useDispatch<AppDispatch>()
     const navigate = useNavigate()
+    const { cities, loading, error } = useSelector(
+        (state: RootState) => state.city
+    )
+
+    useEffect(() => {
+        if (cities.length === 0) {
+            void dispatch(fetchCities())
+        }
+    }, [dispatch, cities.length])
 
     const filteredCities = useMemo(() => {
         const query = searchQuery.trim().toLowerCase()
@@ -23,32 +36,31 @@ function CitySelection() {
                 (value) => value.toLowerCase().includes(query)
             )
         )
-    }, [searchQuery])
+    }, [searchQuery, cities])
 
     const handleCitySelect = (city: City) => {
-        selectCity(city)
-        navigate('/customer')
+        dispatch(selectCity(city))
+        navigate(ROUTES.customer.dashboard)
     }
 
     return (
         <main className="relative min-h-dvh overflow-hidden bg-[#0B0B10] px-5 py-10 text-[#F5F0F1] sm:px-8 lg:px-12">
-
             {/* Background glow */}
             <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-[#B4233B]/10 blur-[130px]" />
 
             <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-[#B4233B]/10 blur-[130px]" />
 
             <div className="relative mx-auto max-w-5xl">
-
-                {/* Brand */}
-                <header className="mb-16 flex items-center justify-between">
-                    <a href="/" className="text-xl font-extrabold tracking-[0.12em] sm:text-2xl">
+                {/* Brand and customer profile */}
+                <header className="mb-16 flex items-center justify-between gap-3">
+                    <a
+                        href="/"
+                        className="shrink-0 text-xl font-extrabold tracking-[0.12em] sm:text-2xl"
+                    >
                         EVENT<span className="text-[#E05268]">SPACE</span>
                     </a>
 
-                    <span className="rounded-full border border-[#B4233B]/30 bg-[#B4233B]/10 px-4 py-2 text-xs font-semibold tracking-wider text-[#F0B8C1]">
-                        CUSTOMER PORTAL
-                    </span>
+                    <CustomerProfileButton />
                 </header>
 
                 {/* Heading */}
@@ -143,17 +155,24 @@ function CitySelection() {
                             <div className="mb-4 text-3xl">⌕</div>
 
                             <h3 className="text-lg font-bold">
-                                City not found
+                                {loading
+                                    ? 'Loading cities...'
+                                    : error
+                                        ? 'Unable to load cities'
+                                        : 'City not found'}
                             </h3>
 
                             <p className="mt-2 text-sm text-[#998A90]">
-                                We currently support eight metropolitan cities.
-                                Try searching for another city.
+                                {error ??
+                                    'We currently support eight metropolitan cities. Try searching for another city.'}
                             </p>
 
                             <button
                                 type="button"
-                                onClick={() => setSearchQuery('')}
+                                onClick={() => {
+                                    setSearchQuery('')
+                                    if (error) void dispatch(fetchCities())
+                                }}
                                 className="mt-5 rounded-full bg-[#B4233B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#E05268]"
                             >
                                 View All Cities
@@ -172,7 +191,6 @@ function CitySelection() {
                         © {new Date().getFullYear()} EVENTSPACE. Discover. Book. Experience.
                     </p>
                 </footer>
-
             </div>
         </main>
     )

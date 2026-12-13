@@ -7,34 +7,330 @@ datasource db {
   provider = "postgresql"
 }
 
+// ============================================
+// ENUMS
+// ============================================
+
 enum UserRole {
   CUSTOMER
   VENDOR
   ADMIN
 }
 
-model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  fullName     String
-  email        String?  @unique
-  phone        String?  @unique
-  username     String?  @unique
-  passwordHash String
-  role         UserRole @default(CUSTOMER)
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
 
-  vendorProfile VendorProfile?
+enum EventCategory {
+  MOVIE
+  CONCERT
+  PRIVATE_EVENT
+}
+
+enum EventStatus {
+  PUBLISHED
+  DRAFT
+  CANCELLED
+}
+
+enum VenueType {
+  STADIUM
+  ARENA
+  AUDITORIUM
+  CONVENTION_CENTRE
+  OPEN_AIR
+  THEATRE
+  OTHER
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PublicationStatus {
+  NOT_PUBLISHED
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+// ============================================
+// USERS AND PROFILES
+// ============================================
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  fullName     String
+  email        String?       @unique
+  phone        String?       @unique
+  username     String?       @unique
+  passwordHash String
+  role         UserRole      @default(CUSTOMER)
+  status       AccountStatus @default(ACTIVE)
+
+  vendorProfile   VendorProfile?
+  customerProfile CustomerProfile?
+  eventRequests   EventRequest[]  @relation("VendorRequests")
+  reviewedRequests EventRequest[] @relation("RequestReviewer")
+  vendorEvents    Event[]         @relation("VendorEvents")
+  bookings        Booking[]
+  wishlist        WishlistItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+}
+
+model CustomerProfile {
+  id              String  @id @default(uuid()) @db.Uuid
+  userId          String  @unique @db.Uuid
+  preferredCityId String?
+
+  user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredCity City? @relation(fields: [preferredCityId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model VendorProfile {
-  id           String @id @default(uuid()) @db.Uuid
-  userId       String @unique @db.Uuid
-  businessName String
+  id                  String  @id @default(uuid()) @db.Uuid
+  userId              String  @unique @db.Uuid
+  businessName        String
+  businessDescription String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Holds sign-up details until the OTP is verified (development OTP flow).
+model PendingRegistration {
+  id           String   @id @default(uuid()) @db.Uuid
+  accountType  UserRole
+  fullName     String
+  email        String   @unique
+  phone        String   @unique
+  passwordHash String
+  businessName String?
+  otpHash      String
+  attempts     Int      @default(0)
+  expiresAt    DateTime
+
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// LOCATIONS
+// ============================================
+
+model City {
+  id      String   @id
+  name    String   @unique
+  state   String
+  aliases String[]
+
+  venues           Venue[]
+  customerProfiles CustomerProfile[]
+}
+
+model Venue {
+  id       String    @id @default(uuid()) @db.Uuid
+  name     String
+  type     VenueType @default(OTHER)
+  address  String
+  capacity Int
+  cityId   String
+
+  city   City    @relation(fields: [cityId], references: [id])
+  events Event[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([name, cityId])
+}
+
+// ============================================
+// EVENTS
+// ============================================
+
+model EventRequest {
+  id            String        @id @default(uuid()) @db.Uuid
+  vendorId      String        @db.Uuid
+  title         String
+  category      EventCategory
+  description   String
+  image         String
+  imageFileName String?
+  date          DateTime      @db.Date
+  startTime     String
+  endTime       String
+
+  venueName    String
+  venueType    VenueType
+  cityName     String
+  venueAddress String
+  capacity     Int
+
+  // [{ id, name, description?, price, quantity }]
+  ticketCategories Json
+
+  status            RequestStatus     @default(PENDING)
+  publicationStatus PublicationStatus @default(NOT_PUBLISHED)
+  adminRemarks      String?
+  reviewedAt        DateTime?
+  reviewedById      String?           @db.Uuid
+
+  vendor     User   @relation("VendorRequests", fields: [vendorId], references: [id], onDelete: Cascade)
+  reviewedBy User?  @relation("RequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  event      Event?
+
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([vendorId])
+  @@index([status])
+}
+
+model Event {
+  id                 String        @id @default(uuid()) @db.Uuid
+  title              String
+  category           EventCategory
+  description        String
+  image              String
+  date               DateTime      @db.Date
+  time               String
+  endTime            String?
+  status             EventStatus   @default(DRAFT)
+  termsAndConditions String[]
+  venueId            String        @db.Uuid
+  vendorId           String?       @db.Uuid
+  requestId          String?       @unique @db.Uuid
+
+  venue            Venue            @relation(fields: [venueId], references: [id])
+  vendor           User?            @relation("VendorEvents", fields: [vendorId], references: [id], onDelete: SetNull)
+  request          EventRequest?    @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  ticketCategories TicketCategory[]
+  bookings         Booking[]
+  wishlistedBy     WishlistItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, date])
+  @@index([venueId])
+}
+
+// Ticket inventory lives on each category: availableQuantity never goes below 0.
+model TicketCategory {
+  id                String  @id @default(uuid()) @db.Uuid
+  eventId           String  @db.Uuid
+  name              String
+  description       String?
+  price             Int
+  totalQuantity     Int
+  availableQuantity Int
+
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  bookingItems BookingItem[]
+
+  @@unique([eventId, name])
+}
+
+// ============================================
+// BOOKINGS AND PAYMENTS
+// ============================================
+
+model Booking {
+  id               String        @id @default(uuid()) @db.Uuid
+  bookingReference String        @unique
+  userId           String        @db.Uuid
+  eventId          String        @db.Uuid
+  ticketCount      Int
+  subtotal         Int
+  convenienceFee   Int
+  totalAmount      Int
+  status           BookingStatus @default(PENDING)
+  contactName      String
+  contactEmail     String
+  contactPhone     String
+  confirmedAt      DateTime?
+  cancelledAt      DateTime?
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event    Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  items    BookingItem[]
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+}
+
+model BookingItem {
+  id               String @id @default(uuid()) @db.Uuid
+  bookingId        String @db.Uuid
+  ticketCategoryId String @db.Uuid
+  ticketName       String
+  quantity         Int
+  unitPrice        Int
+  totalPrice       Int
+
+  booking        Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  ticketCategory TicketCategory @relation(fields: [ticketCategoryId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, ticketCategoryId])
+}
+
+// Simulated payments only (no external gateway).
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  bookingId      String        @db.Uuid
+  amount         Int
+  method         String
+  status         PaymentStatus @default(PENDING)
+  transactionRef String        @unique
+  failureReason  String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookingId])
+}
+
+model WishlistItem {
+  id      String @id @default(uuid()) @db.Uuid
+  userId  String @db.Uuid
+  eventId String @db.Uuid
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
 }

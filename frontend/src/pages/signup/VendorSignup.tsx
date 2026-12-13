@@ -7,18 +7,19 @@ import AuthLayout from '../../components/auth/AuthLayout'
 import IndianPhoneInput from '../../components/common/IndianPhoneInput'
 
 import type { AppDispatch } from '../../store/store'
-import { setPendingRegistration } from '../../store/authSlice'
+import { registerUser } from '../../store/authSlice'
 import { ROUTES } from '../../routes/routePaths'
 
 function VendorSignup() {
     const [phone, setPhone] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [message, setMessage] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
     const dispatch = useDispatch<AppDispatch>()
     const navigate = useNavigate()
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
         setMessage('')
 
@@ -37,18 +38,31 @@ function VendorSignup() {
             return
         }
 
-        dispatch(
-            setPendingRegistration({
-                fullName: String(formData.get('contactName')).trim(),
-                businessName: String(formData.get('businessName')).trim(),
-                email: String(formData.get('email')).trim(),
-                phone: `+91${phone}`,
-                password: String(password),
-                role: 'VENDOR',
-            })
-        )
+        setIsSubmitting(true)
 
-        navigate(ROUTES.auth.verifyOtp)
+        try {
+            // The backend validates the details and holds them until OTP verification.
+            await dispatch(
+                registerUser({
+                        fullName: String(formData.get('contactName')).trim(),
+                        businessName: String(formData.get('businessName')).trim(),
+                        email: String(formData.get('email')).trim(),
+                        phone: `+91${phone}`,
+                        password: String(password),
+                        role: 'VENDOR',
+                    })
+            ).unwrap()
+
+            navigate(ROUTES.auth.verifyOtp)
+        } catch (error) {
+            setMessage(
+                typeof error === 'string'
+                    ? error
+                    : 'Registration failed. Please try again.'
+            )
+        } finally {
+            setIsSubmitting(false)
+        }
     }
 
     return (
@@ -159,9 +173,10 @@ function VendorSignup() {
 
                 <button
                     type="submit"
+                    disabled={isSubmitting}
                     className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30"
                 >
-                    Create Vendor Account
+                    {isSubmitting ? 'Submitting...' : 'Create Vendor Account'}
                 </button>
 
                 {message && (

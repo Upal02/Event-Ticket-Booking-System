@@ -1,58 +1,31 @@
 
 import { Router } from "express";
-import type { Request, Response, NextFunction } from "express";
 
 import {
-    registerSchema,
     loginSchema,
+    registerSchema,
+    verifyOtpSchema,
 } from "../validators/authValidator.js";
-
 import {
-    registerController,
     loginController,
+    logoutController,
+    meController,
+    registerController,
+    verifyOtpController,
 } from "../controllers/authController.js";
+import { authenticate } from "../middleware/authMiddleware.js";
+import { validate } from "../utils/http.js";
 
 const router = Router();
 
-// Reusable middleware for validating request bodies.
-const validateRequest = (
-    schema: typeof registerSchema | typeof loginSchema
-) => {
-    return (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ): void => {
-        const { error, value } = schema.validate(req.body, {
-            abortEarly: false,
-        });
+// Public registration is limited to customers and vendors.
+router.post("/register", validate(registerSchema), registerController);
+router.post("/verify-otp", validate(verifyOtpSchema), verifyOtpController);
 
-        if (error) {
-            res.status(400).json({
-                success: false,
-                message: "Validation failed.",
-                errors: error.details.map((detail) => detail.message),
-            });
-            return;
-        }
+// Customer, vendor and admin login.
+router.post("/login", validate(loginSchema), loginController);
 
-        req.body = value;
-        next();
-    };
-};
-
-// Customer and vendor registration.
-router.post(
-    "/register",
-    validateRequest(registerSchema),
-    registerController
-);
-
-// Customer and vendor login.
-router.post(
-    "/login",
-    validateRequest(loginSchema),
-    loginController
-);
+router.get("/me", authenticate, meController);
+router.post("/logout", authenticate, logoutController);
 
 export default router;

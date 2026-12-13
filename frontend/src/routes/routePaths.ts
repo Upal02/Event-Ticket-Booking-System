@@ -3,14 +3,19 @@ export const ROUTES = {
     auth: {
         verifyOtp: '/signup/verify-otp',
     },
+
     customer: {
         login: '/',
         signup: '/signup/customer',
         forgotPassword: '/forgot-password',
         cities: '/customer/cities',
-        dashboard: '/customer',
+        dashboard: '/customer/dashboard',
         events: '/customer/events',
         eventDetails: '/customer/events/:eventId',
+        ticketSelection: '/customer/events/:eventId/tickets',
+        bookingSummary: '/customer/events/:eventId/summary',
+        checkout: '/customer/events/:eventId/checkout',
+        bookingConfirmation: '/customer/booking-confirmation/:bookingReference',
         search: '/customer/search',
         bookings: '/customer/bookings',
         bookingDetails: '/customer/bookings/:bookingId',

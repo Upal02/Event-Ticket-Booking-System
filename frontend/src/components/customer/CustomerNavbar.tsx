@@ -1,6 +1,8 @@
 
 import { useState, type FormEvent } from 'react'
 
+import CustomerProfileButton from './CustomerProfileButton'
+
 interface SearchSuggestion {
     id: string
     title: string
@@ -126,14 +128,16 @@ function CustomerNavbar({ onSearch, suggestions }: CustomerNavbarProps) {
     return (
         <header className="absolute inset-x-0 top-0 z-50 px-4 pt-5 sm:px-6 lg:px-10">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-full border border-white/15 bg-[#0B0B10]/35 px-4 py-3 shadow-lg backdrop-blur-xl sm:px-5">
-
                 <a href="#top" aria-label="EVENTSPACE Home" className="shrink-0">
                     <span className="text-lg font-extrabold tracking-[0.1em] text-[#F5F0F1] sm:text-2xl">
                         EVENT<span className="text-[#E05268]">SPACE</span>
                     </span>
                 </a>
 
-                <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex xl:gap-8">
+                <nav
+                    aria-label="Main navigation"
+                    className="hidden items-center gap-6 lg:flex xl:gap-8"
+                >
                     {navigationLinks.map((link) => (
                         <a
                             key={link.label}
@@ -149,20 +153,27 @@ function CustomerNavbar({ onSearch, suggestions }: CustomerNavbarProps) {
                     {searchForm}
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setIsMenuOpen((previous) => !previous)}
-                    aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-                    aria-expanded={isMenuOpen}
-                    className="rounded-full p-2 text-xl text-white transition hover:bg-white/10 lg:hidden"
-                >
-                    {isMenuOpen ? '✕' : '☰'}
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                    <CustomerProfileButton />
+
+                    <button
+                        type="button"
+                        onClick={() => setIsMenuOpen((previous) => !previous)}
+                        aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+                        aria-expanded={isMenuOpen}
+                        className="rounded-full p-2 text-xl text-white transition hover:bg-white/10 lg:hidden"
+                    >
+                        {isMenuOpen ? '×' : '☰'}
+                    </button>
+                </div>
             </div>
 
             {isMenuOpen && (
                 <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-white/10 bg-[#19151A]/95 p-5 shadow-xl backdrop-blur-xl lg:hidden">
-                    <nav aria-label="Mobile navigation" className="mb-4 flex flex-col gap-1">
+                    <nav
+                        aria-label="Mobile navigation"
+                        className="mb-4 flex flex-col gap-1"
+                    >
                         {navigationLinks.map((link) => (
                             <a
                                 key={link.label}

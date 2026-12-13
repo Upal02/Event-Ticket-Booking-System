@@ -1,50 +1,36 @@
 
-
 // Movie posters
-import americanPsycho from '../assets/events/movies/American Psycho Poster.jpg'
-import chennaiExpress from '../assets/events/movies/chennai express.jpg'
-import dangal from '../assets/events/movies/Dangal (2016) - Nitesh Tiwari.jpg'
-import jabWeMet from '../assets/events/movies/jab we met.jpg'
-import lifeOfPi from '../assets/events/movies/life of pi.jpg'
-import tareZameenPar from '../assets/events/movies/tare zameen par.jpg'
-import darkKnight from '../assets/events/movies/the dark knight.jpg'
-import lastOfUs from '../assets/events/movies/The Last Of Us Poster.jpg'
-import theOdyssey from '../assets/events/movies/THE ODYSSEY.jpg'
-import wildwood from '../assets/events/movies/Wildwood (2026).jpg'
+import americanPsycho from '../../assets/events/movies/American Psycho Poster.jpg'
+import chennaiExpress from '../../assets/events/movies/chennai express.jpg'
+import dangal from '../../assets/events/movies/Dangal (2016) - Nitesh Tiwari.jpg'
+import jabWeMet from '../../assets/events/movies/jab we met.jpg'
+import lifeOfPi from '../../assets/events/movies/life of pi.jpg'
+import tareZameenPar from '../../assets/events/movies/tare zameen par.jpg'
+import darkKnight from '../../assets/events/movies/the dark knight.jpg'
+import lastOfUs from '../../assets/events/movies/The Last Of Us Poster.jpg'
+import theOdyssey from '../../assets/events/movies/THE ODYSSEY.jpg'
+import wildwood from '../../assets/events/movies/Wildwood (2026).jpg'
 
 // Concert posters
-import aujla from '../assets/events/concerts/Aujla.jpg'
-import kanyeWest from '../assets/events/concerts/kanye west.jpg'
-import mitraz from '../assets/events/concerts/Mitraz.jpg'
-import seedheMaut from '../assets/events/concerts/Seedhe Maut.jpg'
-import theWeeknd from '../assets/events/concerts/The Weeknd.jpg'
-import travisScott from '../assets/events/concerts/TRAVIS SCOTT.jpg'
+import aujla from '../../assets/events/concerts/Aujla.jpg'
+import kanyeWest from '../../assets/events/concerts/kanye west.jpg'
+import mitraz from '../../assets/events/concerts/Mitraz.jpg'
+import seedheMaut from '../../assets/events/concerts/Seedhe Maut.jpg'
+import theWeeknd from '../../assets/events/concerts/The Weeknd.jpg'
+import travisScott from '../../assets/events/concerts/TRAVIS SCOTT.jpg'
 
 // Private event posters
-import bollywoodNight from '../assets/events/private-events/bollywood night.jpg'
-import garbaNight from '../assets/events/private-events/Gujarati Garba Night _ Grand Navaratri Celebration.jpg'
-import redRoom from '../assets/events/private-events/RED ROOM.jpg'
+import bollywoodNight from '../../assets/events/private-events/bollywood night.jpg'
+import garbaNight from '../../assets/events/private-events/Gujarati Garba Night _ Grand Navaratri Celebration.jpg'
+import redRoom from '../../assets/events/private-events/RED ROOM.jpg'
 
-export type EventCategory = 'Movie' | 'Concert' | 'Private Event'
+import type { Event } from '../../types/customer/event'
 
-export type EventStatus = 'Published' | 'Draft' | 'Cancelled'
-
-export interface Event {
-    id: string
-    title: string
-    category: EventCategory
-    image: string
-    date: string
-    time: string
-    venue: string
-    city: string
-    price: number
-    status: EventStatus
-    isUpcoming: boolean
-}
+export type { Event, EventCategory, EventStatus } from '../../types/customer/event'
 
 // All sample events for the EVENTSPACE frontend.
 // Dates, prices, times and venues are fictional demo data.
+// This data will eventually be replaced by API responses.
 export const events: Event[] = [
     // MOVIES
     {
@@ -58,7 +44,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 250,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV002',
@@ -71,7 +56,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 220,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV003',
@@ -84,7 +68,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 200,
         status: 'Published',
-        isUpcoming: true,
     },
     {
         id: 'MOV004',
@@ -97,7 +80,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 220,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV005',
@@ -110,7 +92,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 280,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV006',
@@ -123,7 +104,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 200,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV007',
@@ -136,7 +116,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 300,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV008',
@@ -149,7 +128,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 250,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'MOV009',
@@ -162,7 +140,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 350,
         status: 'Published',
-        isUpcoming: true,
     },
     {
         id: 'MOV010',
@@ -175,7 +152,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 250,
         status: 'Published',
-        isUpcoming: false,
     },
 
     // CONCERTS
@@ -190,7 +166,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 1499,
         status: 'Published',
-        isUpcoming: true,
     },
     {
         id: 'CON002',
@@ -203,7 +178,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 2999,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'CON003',
@@ -216,7 +190,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 999,
         status: 'Published',
-        isUpcoming: true,
     },
     {
         id: 'CON004',
@@ -229,7 +202,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 1299,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'CON005',
@@ -242,7 +214,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 2499,
         status: 'Published',
-        isUpcoming: false,
     },
     {
         id: 'CON006',
@@ -255,7 +226,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 2999,
         status: 'Published',
-        isUpcoming: false,
     },
 
     // PRIVATE EVENTS
@@ -270,7 +240,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 799,
         status: 'Published',
-        isUpcoming: true,
     },
     {
         id: 'PRI002',
@@ -283,7 +252,6 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 499,
         status: 'Published',
-        isUpcoming: true,
     },
     {
         id: 'PRI003',
@@ -296,6 +264,5 @@ export const events: Event[] = [
         city: 'Bengaluru',
         price: 999,
         status: 'Published',
-        isUpcoming: false,
     },
 ]

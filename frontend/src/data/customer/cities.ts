@@ -1,10 +1,6 @@
+import type { City } from '../../types/customer/city'
 
-export interface City {
-    id: string
-    name: string
-    state: string
-    aliases: string[]
-}
+export type { City } from '../../types/customer/city'
 
 export const cities: City[] = [
     {

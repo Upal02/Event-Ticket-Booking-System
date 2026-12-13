@@ -9,5 +9,16 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.js'
+export type * from './models/CustomerProfile.js'
 export type * from './models/VendorProfile.js'
+export type * from './models/PendingRegistration.js'
+export type * from './models/City.js'
+export type * from './models/Venue.js'
+export type * from './models/EventRequest.js'
+export type * from './models/Event.js'
+export type * from './models/TicketCategory.js'
+export type * from './models/Booking.js'
+export type * from './models/BookingItem.js'
+export type * from './models/Payment.js'
+export type * from './models/WishlistItem.js'
 export type * from './commonInputTypes.js'

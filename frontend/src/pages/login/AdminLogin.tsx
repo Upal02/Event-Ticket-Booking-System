@@ -1,18 +1,116 @@
 
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+
 import AuthLayout from '../../components/auth/AuthLayout'
+import { setAuthSession } from '../../store/authSlice'
+import type { AppDispatch } from '../../store/store'
+import type { AuthUser } from '../../services/authService'
+import { ROUTES } from '../../routes/routePaths'
+
+interface LoginApiResponse {
+    success?: boolean
+    message?: string
+    errors?: string[]
+    data?: {
+        token?: string
+        user?: AuthUser
+    }
+}
 
 function AdminLogin() {
     const [showPassword, setShowPassword] = useState(false)
     const [message, setMessage] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const navigate = useNavigate()
+    const dispatch = useDispatch<AppDispatch>()
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
+        setMessage('')
 
-        setMessage(
-            'Administrator authentication will be connected to the backend later.'
-        )
+        const formData = new FormData(event.currentTarget)
+
+        const identity = String(formData.get('identity') ?? '').trim()
+        const password = String(formData.get('password') ?? '')
+
+        if (!identity || !password) {
+            setMessage('Please enter your email/username and password.')
+            return
+        }
+
+        setIsSubmitting(true)
+
+        try {
+            const baseURL =
+                import.meta.env.VITE_API_BASE_URL ||
+                'http://localhost:5000/api'
+
+            const response = await fetch(
+                `${baseURL.replace(/\/$/, '')}/auth/login`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        accountType: 'ADMIN',
+                        identity,
+                        password,
+                    }),
+                },
+            )
+
+            const responseData =
+                await response.json().catch(() => null) as LoginApiResponse | null
+
+            if (!response.ok || !responseData?.success) {
+                throw new Error(
+                    responseData?.errors?.join(' ') ||
+                    responseData?.message ||
+                    `Login failed. Server returned ${response.status}.`,
+                )
+            }
+
+            const token = responseData.data?.token
+            const user = responseData.data?.user
+
+            if (!token || !user) {
+                throw new Error('Invalid authentication response from server.')
+            }
+
+            if (user.role !== 'ADMIN') {
+                throw new Error(
+                    'This account is not authorized to access the administrator portal.',
+                )
+            }
+
+            // Persist the authenticated session.
+            localStorage.setItem('eventspace_token', token)
+            localStorage.setItem('eventspace_user', JSON.stringify(user))
+
+            // Update the existing Redux authentication state.
+            dispatch(
+                setAuthSession({
+                    token,
+                    user,
+                }),
+            )
+
+            // Redirect to the administrator dashboard.
+            navigate(ROUTES.admin.dashboard, { replace: true })
+
+        } catch (error) {
+            setMessage(
+                error instanceof Error
+                    ? error.message
+                    : 'Login failed. Please try again.',
+            )
+        } finally {
+            setIsSubmitting(false)
+        }
     }
 
     return (
@@ -86,14 +184,15 @@ function AdminLogin() {
                 {/* Submit */}
                 <button
                     type="submit"
-                    className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30"
+                    disabled={isSubmitting}
+                    className="w-full rounded-xl bg-gradient-to-r from-[#B4233B] to-[#D13A53] py-3.5 font-semibold text-white shadow-lg shadow-[#B4233B]/20 transition hover:-translate-y-0.5 hover:shadow-[#B4233B]/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    Administrator Sign In
+                    {isSubmitting ? 'Signing In...' : 'Administrator Sign In'}
                 </button>
 
                 {message && (
                     <p
-                        role="status"
+                        role="alert"
                         className="text-center text-sm text-[#F0B8C1]"
                     >
                         {message}
@@ -115,7 +214,7 @@ function AdminLogin() {
 
             {/* Back to Customer Login */}
             <Link
-                to="/"
+                to={ROUTES.customer.login}
                 className="block rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm text-[#D8C8CC] transition hover:border-[#B4233B]/50 hover:bg-white/[0.06]"
             >
                 <span className="text-[#E05268]">←</span> Back to Customer Login
