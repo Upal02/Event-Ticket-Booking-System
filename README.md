@@ -626,4 +626,24 @@ Eventspace demonstrates the development of a complete full-stack event ticket bo
 
 It brings together frontend development, REST API integration, database design, authentication, role-based authorization, event management, and transaction-safe booking operations in one application.
 
+## 16. Acknowledgements
+
+ChatGPT was used extensively throughout the development of this project to assist with planning, coding, debugging, problem-solving, and improving the overall application.
+
+The project was developed and managed by me, with ChatGPT serving as an AI development assistant throughout the process.
+
+## 17. Project Status
+
+**Eventspace is currently a complete project**, with its planned core features and major application workflows implemented.
+
+However, development may continue in the future. New features, improvements, design changes, and additional functionality may be introduced as the project evolves.
+
+---
+
 **Eventspace – Discover Events. Book Tickets. Enjoy Experiences.**
+
+**Developed by:** Upal02
+
+**Portfolio:** [Visit my portfolio and explore my projects](https://upal02.github.io/My-Portfolio/)
+
+© 2026 Upal02. All Rights Reserved.
