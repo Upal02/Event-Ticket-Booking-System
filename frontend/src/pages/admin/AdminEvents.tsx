@@ -1,3 +1,7 @@
+// Event management for admins. Combines two sources into one table:
+//   - Admin events: created directly here (create, edit, status, delete).
+//   - Vendor events: built from approved vendor requests; they can only be
+//     published/unpublished, not edited or deleted here.
 
 import { useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -107,6 +111,8 @@ function AdminEvents() {
     const [formValues, setFormValues] =
         useState<EventFormValues>(DEFAULT_FORM)
 
+    // Events whose ID matches an approved request are vendor events and are
+    // shown from the request data instead, to avoid listing them twice.
     const managedEvents = useMemo<ManagedEvent[]>(() => {
         const approvedRequests = requests.filter(
             (request) => request.status === 'Approved',
@@ -238,6 +244,8 @@ function AdminEvents() {
     }
 
     // All changes are saved through the admin events API.
+    // Runs a thunk and turns a rejection into an on-screen error message.
+    // Returns whether it succeeded.
     async function runAction(action: () => Promise<unknown>) {
         setActionError('')
         try {

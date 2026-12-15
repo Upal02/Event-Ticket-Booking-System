@@ -1,3 +1,11 @@
+/**
+ * Shared Axios client and helpers for talking to the EVENTSPACE backend.
+ *
+ * Every other service module (authService, customerService, vendorService,
+ * adminService) builds on the `api` instance and the `request` helper here,
+ * so authentication headers, error messages and session expiry are handled
+ * in one place.
+ */
 import axios, { type AxiosError } from 'axios'
 
 // ============================================
@@ -11,6 +19,8 @@ export const USER_STORAGE_KEY = 'eventspace_user'
 // AXIOS INSTANCE
 // ============================================
 
+// Configured per environment via VITE_API_BASE_URL. Trailing slashes are
+// stripped so paths like '/events' join cleanly.
 export const API_BASE_URL = (
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
 ).replace(/\/+$/, '')
@@ -35,6 +45,8 @@ export interface ApiErrorResponse {
 }
 
 // Converts any API failure into a readable message.
+// Priority: field validation errors, then the server's message, then
+// network/timeout explanations, then a generic fallback.
 export const getApiErrorMessage = (error: unknown): string => {
     if (axios.isAxiosError<ApiErrorResponse>(error)) {
         const responseData = error.response?.data
@@ -123,6 +135,9 @@ interface ApiResponse<T> {
 }
 
 // Unwraps the envelope and converts failures into readable Errors.
+// Usage: const { events } = await request<{ events: Event[] }>(api.get('/events'))
+// Callers can show error.message directly; the original Axios error is kept
+// as error.cause.
 export async function request<T>(promise: Promise<{ data: ApiResponse<T> }>): Promise<T> {
     try {
         const response = await promise

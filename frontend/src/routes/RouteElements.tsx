@@ -7,6 +7,7 @@ import { useCity } from '../context/CityContext'
 import CustomerDashboard from '../pages/customer/CustomerDashboard'
 import { ROUTES } from './routePaths'
 
+// The dashboard lists events for one city, so a city must be chosen first.
 export function CustomerDashboardRoute() {
     const { selectedCity } = useCity()
 
@@ -23,6 +24,7 @@ interface PlaceholderPageProps {
     backPath?: string
 }
 
+// Simple "coming soon" screen for routes whose pages are not built yet.
 export function PlaceholderPage({
     title,
     description = 'This section is currently under development.',

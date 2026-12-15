@@ -1,3 +1,4 @@
+// Table of the vendor's event requests with status filter tabs.
 
 import { useMemo, useState } from 'react'
 
@@ -33,6 +34,7 @@ function formatDate(dateString: string): string {
     })
 }
 
+// Submission dates are full ISO timestamps, so they are parsed as-is.
 function formatSubmissionDate(dateString: string): string {
     const date = new Date(dateString)
 

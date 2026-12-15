@@ -1,8 +1,23 @@
+// EVENTSPACE data model (PostgreSQL via Prisma).
+//
+// Core relationships:
+//   User 1-1 CustomerProfile | VendorProfile   (depends on role)
+//   User (vendor) 1-n EventRequest -> 0..1 Event once published
+//   City 1-n Venue 1-n Event 1-n TicketCategory
+//   User (customer) 1-n Booking 1-n BookingItem -> TicketCategory
+//   Booking 1-n Payment                         (one per payment attempt)
+//   User n-n Event through WishlistItem
+//
+// Money columns are whole rupees stored as Int.
+
+// Generated client is written into src/ so it can be imported like local code.
 generator client {
   provider = "prisma-client"
   output = "../src/generated/prisma"
 }
 
+// The connection URL is supplied at runtime (prisma7.config.ts and
+// src/config/database.ts), not here.
 datasource db {
   provider = "postgresql"
 }
@@ -51,12 +66,15 @@ enum RequestStatus {
   REJECTED
 }
 
+// NOT_PUBLISHED: never published. UNPUBLISHED: was published, then taken down.
 enum PublicationStatus {
   NOT_PUBLISHED
   PUBLISHED
   UNPUBLISHED
 }
 
+// PENDING until payment succeeds. COMPLETED is also derived at read time
+// for confirmed bookings whose event date has passed (see toBooking).
 enum BookingStatus {
   PENDING
   CONFIRMED
@@ -75,6 +93,9 @@ enum PaymentStatus {
 // USERS AND PROFILES
 // ============================================
 
+// One table for every role; `role` decides which profile and routes apply.
+// email and phone are nullable here; registration always sets both, while
+// the createAdmin script requires only an email (phone/username optional).
 model User {
   id           String        @id @default(uuid()) @db.Uuid
   fullName     String
@@ -96,6 +117,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Speeds up admin listings filtered by role.
   @@index([role])
 }
 
@@ -143,6 +165,8 @@ model PendingRegistration {
 // LOCATIONS
 // ============================================
 
+// Cities use readable string IDs (e.g. "bengaluru") from the seed data.
+// `aliases` lets lookups accept old names such as "Bangalore".
 model City {
   id      String   @id
   name    String   @unique
@@ -166,6 +190,7 @@ model Venue {
 
   createdAt DateTime @default(now())
 
+  // A venue name is unique within a city, so admin forms can reuse venues.
   @@unique([name, cityId])
 }
 
@@ -173,6 +198,9 @@ model Venue {
 // EVENTS
 // ============================================
 
+// A vendor's event proposal awaiting admin review. Venue and ticket details
+// are stored as a snapshot here; real Venue/TicketCategory rows are only
+// created when an approved request is published.
 model EventRequest {
   id            String        @id @default(uuid()) @db.Uuid
   vendorId      String        @db.Uuid
@@ -211,6 +239,9 @@ model EventRequest {
   @@index([status])
 }
 
+// A bookable event. Created either directly by an admin (vendorId and
+// requestId are null) or from a published vendor request, in which case
+// the event reuses the request's ID.
 model Event {
   id                 String        @id @default(uuid()) @db.Uuid
   title              String
@@ -236,6 +267,7 @@ model Event {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Matches the public listing query: published events ordered by date.
   @@index([status, date])
   @@index([venueId])
 }
@@ -260,6 +292,9 @@ model TicketCategory {
 // BOOKINGS AND PAYMENTS
 // ============================================
 
+// A customer's order for one event. Seats are reserved from inventory only
+// when payment succeeds. Restrict on event stops deleting an event that
+// has bookings (the admin delete cancels it instead).
 model Booking {
   id               String        @id @default(uuid()) @db.Uuid
   bookingReference String        @unique
@@ -289,6 +324,8 @@ model Booking {
   @@index([status])
 }
 
+// One line per ticket category in a booking. Name and price are copied at
+// booking time so later price edits do not change past bookings.
 model BookingItem {
   id               String @id @default(uuid()) @db.Uuid
   bookingId        String @db.Uuid

@@ -12,6 +12,12 @@ import {
 import { eventRequestSchema, vendorProfileSchema } from "../validators/domainValidators.js";
 import { ok, param, validate } from "../utils/http.js";
 
+/**
+ * Vendor API (/api/vendor). Every route requires an authenticated VENDOR.
+ * Vendors do not create events directly: they submit event requests, which
+ * an admin reviews (see adminRoutes). Request lookups are scoped to the
+ * calling vendor, so one vendor cannot read another's submissions.
+ */
 const router = Router();
 
 router.use(authenticate, authorize("VENDOR"));

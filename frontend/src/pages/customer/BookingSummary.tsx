@@ -1,3 +1,5 @@
+// Booking journey step 2: read-only review of the booking draft before
+// checkout. Nothing is sent to the server on this page.
 
 import { useNavigate, useParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'

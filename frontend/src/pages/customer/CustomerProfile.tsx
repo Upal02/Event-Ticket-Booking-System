@@ -1,3 +1,7 @@
+// Customer account area with tabs: overview, upcoming bookings, booking
+// history, wishlist, profile settings and support. Bookings come from Redux
+// (fetchMyBookings); the wishlist is fetched directly from the API.
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
@@ -132,6 +136,7 @@ function CustomerProfile() {
     const navigate = useNavigate()
     const dispatch = useDispatch<AppDispatch>()
     const authUser = useSelector((state: RootState) => state.auth.user)
+    // Prefer the Redux user; fall back to localStorage on first render.
     const customer =
         authUser?.role === 'CUSTOMER' ? authUser : getStoredCustomer()
 
@@ -192,6 +197,8 @@ function CustomerProfile() {
 
     const today = new Date().toISOString().split('T')[0]
 
+    // Upcoming = paid bookings for today or later. Unpaid (PENDING) bookings
+    // for future events appear in neither list.
     const upcomingBookings = bookings.filter(
         (booking) =>
             booking.eventDate >= today &&
@@ -234,6 +241,7 @@ function CustomerProfile() {
                 phone: phone.trim(),
             })
 
+            // Keep Redux and localStorage in step with the saved profile.
             dispatch(updateAuthUser(updated))
             setSettingsMessage('Your profile information has been updated.')
         } catch (error) {

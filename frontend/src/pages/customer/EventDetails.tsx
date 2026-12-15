@@ -1,3 +1,5 @@
+// Event details page: poster, description, venue, terms and ticket prices,
+// plus the wishlist toggle. Entry point to the booking journey.
 
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -37,6 +39,7 @@ function EventDetails() {
     const navigate = useNavigate()
     const dispatch = useDispatch<AppDispatch>()
 
+    // Only published events can be viewed or booked.
     const event = useSelector((state: RootState) =>
         state.event.events.find(
             (item) => item.id === eventId && item.status === 'Published'

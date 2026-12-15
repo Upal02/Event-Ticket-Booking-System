@@ -1,3 +1,6 @@
+// Decorative glow that follows the mouse pointer. Wraps the whole app.
+// Position is written straight to the element's style instead of React state,
+// so moving the mouse does not re-render the page.
 
 import { useRef, type ReactNode, type PointerEvent } from 'react'
 
@@ -9,6 +12,7 @@ function CursorGlow({ children }: CursorGlowProps) {
     const glowRef = useRef<HTMLDivElement>(null)
 
     const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+        // Touch and pen input do not show the glow.
         if (event.pointerType !== 'mouse') return
 
         const glow = glowRef.current

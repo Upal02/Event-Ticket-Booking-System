@@ -1,3 +1,5 @@
+// Poster picker for event requests. Validates type and size, shows a
+// preview using a temporary blob: URL and passes the File to the parent.
 
 import { useEffect, useRef, useState } from 'react'
 
@@ -6,6 +8,7 @@ interface VendorImageUploadProps {
     initialPreview?: string
 }
 
+// 5 MB, in line with the backend's image size limit.
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 const ALLOWED_TYPES = [

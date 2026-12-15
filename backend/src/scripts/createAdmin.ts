@@ -29,6 +29,7 @@ const main = async () => {
         );
     }
 
+    // Refuse to overwrite: the script only ever creates a new account.
     const existing = await prisma.user.findFirst({
         where: {
             OR: [

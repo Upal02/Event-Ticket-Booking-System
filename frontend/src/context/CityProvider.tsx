@@ -15,6 +15,8 @@ interface CityProviderProps {
     children: ReactNode
 }
 
+// Reads the selected city from Redux, keeps it saved in localStorage and
+// exposes select/clear helpers through CityContext.
 export function CityProvider({ children }: CityProviderProps) {
     const dispatch = useDispatch<AppDispatch>()
 

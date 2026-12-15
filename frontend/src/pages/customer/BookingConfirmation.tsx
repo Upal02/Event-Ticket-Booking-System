@@ -1,3 +1,5 @@
+// Booking journey step 4: confirmation screen for a paid booking, addressed
+// by booking reference in the URL so it can be reopened later.
 
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'

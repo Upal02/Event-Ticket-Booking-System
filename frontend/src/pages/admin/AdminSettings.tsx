@@ -1,3 +1,7 @@
+// Admin settings: account summary, notification preferences and logout.
+// Preferences are stored only in this browser's localStorage; they are not
+// sent to the backend.
+
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
@@ -20,6 +24,8 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 
 const STORAGE_KEY = 'eventspace_admin_preferences'
 
+// Reads saved preferences, falling back to defaults for anything missing
+// or malformed.
 function getStoredPreferences(): NotificationPreferences {
     try {
         const stored = localStorage.getItem(STORAGE_KEY)

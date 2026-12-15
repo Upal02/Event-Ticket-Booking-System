@@ -16,6 +16,8 @@ import {
 } from "../utils/mappers.js";
 import { findCityByName } from "./eventService.js";
 
+// Rejects a profile update if the new email or phone already belongs to a
+// different user (the user's own current values are allowed).
 const assertUniqueContact = async (
     userId: string,
     contact: { email?: string; phone?: string },
@@ -75,6 +77,7 @@ export const addToWishlist = async (userId: string, eventId: string) => {
         throw new HttpError(404, "Event not found.");
     }
 
+    // Upsert makes adding idempotent: saving an event twice is not an error.
     await prisma.wishlistItem.upsert({
         where: { userId_eventId: { userId, eventId } },
         update: {},
@@ -84,6 +87,7 @@ export const addToWishlist = async (userId: string, eventId: string) => {
     return listWishlist(userId);
 };
 
+// deleteMany does not throw when the item is missing, so removal is also idempotent.
 export const removeFromWishlist = async (userId: string, eventId: string) => {
     await prisma.wishlistItem.deleteMany({ where: { userId, eventId } });
     return listWishlist(userId);
@@ -122,6 +126,8 @@ export const updateVendorProfile = async (
 
     const user = await prisma.user.update({
         where: { id: vendorId },
+        // Owner name and phone live on User; business details on VendorProfile.
+        // Upsert covers a vendor whose profile row is somehow missing.
         data: {
             fullName: input.ownerName,
             phone: input.phone,
@@ -169,10 +175,14 @@ export interface EventRequestInput {
     }[];
 }
 
+// Stores a vendor's event proposal as a PENDING EventRequest. Nothing is
+// visible to customers until an admin approves and then publishes it.
+// Venue and ticket details are kept as a snapshot on the request itself.
 export const submitEventRequest = async (
     vendorId: string,
     input: EventRequestInput,
 ) => {
+    // Compared as YYYY-MM-DD strings (UTC date from toISOString).
     if (input.date < new Date().toISOString().slice(0, 10)) {
         throw new HttpError(400, "The event date cannot be in the past.");
     }
@@ -201,6 +211,7 @@ export const submitEventRequest = async (
             endTime: input.endTime,
             venueName: input.venue.venueName,
             venueType: VENUE_TYPE_VALUES[input.venue.venueType],
+            // The canonical city name is stored, not whatever alias was typed.
             cityName: city.name,
             venueAddress: input.venue.address,
             capacity: input.venue.capacity,
@@ -236,6 +247,7 @@ export const getVendorRequest = async (vendorId: string, requestId: string) => {
 };
 
 // Per-event sales for a vendor's published events (keyed by event/request ID).
+// totalCustomers counts distinct buyers, not bookings.
 export const getVendorEventStats = async (vendorId: string) => {
     const events = await prisma.event.findMany({
         where: { vendorId },
@@ -258,6 +270,7 @@ export const getVendorEventStats = async (vendorId: string) => {
     }));
 };
 
+// Summary cards for the vendor dashboard plus the per-event stats.
 export const getVendorDashboard = async (vendorId: string) => {
     const [requests, eventStats] = await Promise.all([
         prisma.eventRequest.groupBy({

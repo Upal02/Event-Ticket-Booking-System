@@ -1,3 +1,5 @@
+// Platform reports computed in the browser from the Redux data loaded by
+// AdminLayout: request, event, category and booking breakdowns.
 
 import { useMemo } from 'react'
 import { useSelector } from 'react-redux'
@@ -130,6 +132,8 @@ function AdminReports() {
         }
     }, [events, requests])
 
+    // Builds a CSV summary and downloads it via a temporary object URL.
+    // The leading \uFEFF byte-order mark helps Excel read it as UTF-8.
     const handleExport = () => {
         const rows = [
             ['EVENTSPACE ADMIN REPORT'],

@@ -1,3 +1,5 @@
+// API calls for the customer side of the app: the public event catalogue
+// (no login needed) and the customer's own profile, bookings and wishlist.
 import api, { request } from './api'
 import type { AuthUser } from './authService'
 import type { City } from '../types/customer/city'
@@ -46,6 +48,8 @@ export interface CreateBookingRequest {
     contactPhone: string
 }
 
+// Booking is two steps: createBooking returns a PENDING booking, then
+// payForBooking confirms it. Prices are always calculated by the server.
 export const getMyBookings = async () =>
     (await request<{ bookings: CustomerBooking[] }>(api.get('/customer/bookings'))).bookings
 
@@ -72,6 +76,7 @@ export const payForBooking = async (
 // WISHLIST
 // ============================================
 
+// Each call returns the full updated wishlist.
 export const getWishlist = async () =>
     (await request<{ events: Event[] }>(api.get('/customer/wishlist'))).events
 

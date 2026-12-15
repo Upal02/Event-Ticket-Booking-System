@@ -1,3 +1,5 @@
+// Vendor accounts: list, search/filter, details with the vendor's requests,
+// and activate/suspend.
 
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'

@@ -1,5 +1,10 @@
 // Converts database records into the shapes used by the frontend types
 // (frontend/src/types). Keep the two in sync.
+//
+// The database stores enums in UPPER_SNAKE_CASE (e.g. PRIVATE_EVENT) while
+// the API and UI use readable labels (e.g. "Private Event"). The *_LABELS
+// maps convert enum -> label for responses; the *_VALUES maps (built by
+// inverting them) convert label -> enum for incoming requests.
 
 import type {
     Booking,
@@ -14,6 +19,7 @@ import type {
     VendorProfile,
 } from "../generated/prisma/client.js";
 
+// Swaps keys and values, e.g. { MOVIE: "Movie" } -> { Movie: "MOVIE" }.
 const invert = <K extends string, V extends string>(map: Record<K, V>) =>
     Object.fromEntries(
         Object.entries(map).map(([key, value]) => [value, key]),
@@ -59,6 +65,8 @@ export const ACCOUNT_STATUS_LABELS = {
     SUSPENDED: "Suspended",
 } as const;
 
+// Payment labels stay upper case to match the frontend's payment status
+// type; a successful payment is shown as "PAID".
 export const PAYMENT_STATUS_LABELS = {
     PENDING: "PENDING",
     SUCCESS: "PAID",
@@ -83,6 +91,7 @@ export const fromDateString = (value: string): Date =>
 // USERS
 // ============================================
 
+// Safe user shape for auth responses: never includes the password hash.
 export const toAuthUser = (
     user: User & { vendorProfile?: VendorProfile | null },
 ) => ({
@@ -103,6 +112,8 @@ export const toAuthUser = (
         : null,
 });
 
+// Flattens User + VendorProfile into the single vendor object the vendor
+// and admin screens use.
 export const toVendorProfile = (
     user: User & { vendorProfile: VendorProfile | null },
 ) => ({
@@ -125,11 +136,15 @@ export type EventWithRelations = Event & {
     ticketCategories: TicketCategory[];
 };
 
+// Prisma `include` that loads everything toEvent/toEventDetails need.
+// Categories are sorted cheapest first.
 export const eventInclude = {
     venue: { include: { city: true } },
     ticketCategories: { orderBy: { price: "asc" as const } },
 };
 
+// Card-level event shape. `price` is the "from" price (cheapest category)
+// and `availableTickets` is the total left across all categories.
 export const toEvent = (event: EventWithRelations) => ({
     id: event.id,
     title: event.title,
@@ -169,6 +184,7 @@ export const toEventDetails = (event: EventWithRelations) => ({
 // EVENT REQUESTS
 // ============================================
 
+// Shape of each entry in EventRequest.ticketCategories (a JSON column).
 export interface RequestTicketCategory {
     id: string;
     name: string;
@@ -177,6 +193,8 @@ export interface RequestTicketCategory {
     quantity: number;
 }
 
+// Regroups the request's flat venue columns into a nested `venue` object,
+// matching the vendor request form on the frontend.
 export const toEventRequest = (request: EventRequest) => ({
     id: request.id,
     vendorId: request.vendorId,
@@ -222,6 +240,8 @@ export const bookingInclude = {
 };
 
 export const toBooking = (booking: BookingWithRelations) => {
+    // Payments are loaded newest first (bookingInclude), so [0] reflects the
+    // most recent attempt, e.g. FAILED followed by a successful retry.
     const latestPayment = booking.payments[0];
 
     // A confirmed booking whose event date has passed is shown as completed.
@@ -258,6 +278,8 @@ export const toBooking = (booking: BookingWithRelations) => {
         paymentStatus: latestPayment
             ? PAYMENT_STATUS_LABELS[latestPayment.status]
             : "PENDING",
+        // `user` is only loaded for admin listings; otherwise fall back to
+        // the contact details entered at checkout.
         customerName: booking.user?.fullName ?? booking.contactName,
         customerEmail: booking.user?.email ?? booking.contactEmail,
     };

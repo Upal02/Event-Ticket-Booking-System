@@ -10,6 +10,8 @@ import ProtectedRoute from './ProtectedRoute'
 import { VendorPlaceholderPage } from './RouteElements'
 
 // All vendor routes are maintained independently here.
+// The dashboard holds the working vendor features (requests, stats); the
+// other protected paths are placeholders for sections not yet built.
 export const vendorRoutes: RouteObject[] = [
     {
         path: ROUTES.vendor.login,

@@ -8,8 +8,22 @@ import {
     toDateString,
 } from "../utils/mappers.js";
 
+/**
+ * Booking lifecycle and simulated payments.
+ *
+ *   createBooking  -> booking is PENDING, no seats taken yet
+ *   payForBooking  -> on success: seats taken, booking CONFIRMED, payment SUCCESS
+ *                     on failure: payment FAILED recorded, booking stays PENDING
+ *   cancelBooking  -> booking CANCELLED; paid seats returned, payment REFUNDED
+ *
+ * Amounts are stored as whole rupees (integers).
+ */
+
+// 2% of the ticket subtotal, rounded to the nearest rupee.
 const CONVENIENCE_FEE_RATE = 0.02;
 
+// Human-readable unique reference, e.g. ES-LZ3K9Q-A1B2C3 (timestamp in
+// base 36 plus 3 random bytes). Used for booking and transaction IDs.
 const createReference = (prefix: string) =>
     `${prefix}-${Date.now().toString(36).toUpperCase()}-${randomBytes(3)
         .toString("hex")
@@ -35,10 +49,14 @@ export const createBooking = async (userId: string, input: CreateBookingInput) =
         throw new HttpError(404, "Event not found or no longer available.");
     }
 
+    // YYYY-MM-DD strings compare correctly as plain strings.
     if (toDateString(event.date) < toDateString(new Date())) {
         throw new HttpError(409, "This event has already taken place.");
     }
 
+    // Build line items from the event's own ticket categories. This early
+    // availability check gives a friendly error; the authoritative check is
+    // the conditional decrement in payForBooking.
     const items = input.tickets.map(({ ticketCategoryId, quantity }) => {
         const category = event.ticketCategories.find(
             (ticket) => ticket.id === ticketCategoryId,
@@ -104,6 +122,8 @@ export const payForBooking = async (
         throw new HttpError(404, "Booking not found.");
     }
 
+    // The booking lookup above is scoped to userId, so customers can only
+    // pay for their own bookings.
     if (booking.status === "CONFIRMED") {
         throw new HttpError(409, "This booking has already been paid and confirmed.");
     }
@@ -112,6 +132,8 @@ export const payForBooking = async (
         throw new HttpError(409, "This booking can no longer be paid.");
     }
 
+    // Failed attempts are written outside the transaction so they are kept
+    // even when the transaction rolls back.
     const recordFailure = async (reason: string) => {
         await prisma.payment.create({
             data: {
@@ -133,6 +155,8 @@ export const payForBooking = async (
         );
     }
 
+    // All-or-nothing: if any ticket type has run out, no inventory is taken,
+    // the booking stays PENDING and no SUCCESS payment is written.
     try {
         await prisma.$transaction(async (tx) => {
             for (const item of booking.items) {
@@ -174,6 +198,8 @@ export const payForBooking = async (
             });
         });
     } catch (error) {
+        // A sell-out is a failed payment attempt from the customer's view, so
+        // it is recorded; other errors (e.g. double confirmation) are not.
         if (error instanceof HttpError && error.message.includes("sold out")) {
             await recordFailure(error.message);
         }
@@ -183,6 +209,7 @@ export const payForBooking = async (
     return getBookingForUser(userId, bookingId);
 };
 
+// Booking history for the customer dashboard, newest first.
 export const listBookingsForUser = async (userId: string) => {
     const bookings = await prisma.booking.findMany({
         where: { userId },
@@ -216,6 +243,8 @@ export const getBookingForUser = async (userId: string, idOrReference: string) =
 // ADMIN
 // ============================================
 
+// Every booking on the platform, with the customer's contact details
+// attached for the admin bookings table.
 export const listAllBookings = async () => {
     const bookings = await prisma.booking.findMany({
         include: {
@@ -244,6 +273,8 @@ export const cancelBooking = async (bookingId: string) => {
             throw new HttpError(409, "This booking is already cancelled.");
         }
 
+        // Optimistic check: only cancel if the status is still what we read,
+        // so a concurrent payment or cancellation is not overwritten.
         const cancelled = await tx.booking.updateMany({
             where: { id: bookingId, status: booking.status },
             data: { status: "CANCELLED", cancelledAt: new Date() },
@@ -253,6 +284,8 @@ export const cancelBooking = async (bookingId: string) => {
             throw new HttpError(409, "This booking was modified. Please refresh.");
         }
 
+        // PENDING bookings never took inventory, so only paid bookings
+        // release seats and get a refund.
         if (booking.status === "CONFIRMED" || booking.status === "COMPLETED") {
             for (const item of booking.items) {
                 await tx.ticketCategory.update({

@@ -1,3 +1,6 @@
+// Admin overview. Figures are calculated in the browser from the vendor,
+// event and booking data AdminLayout loads into Redux (the /admin/stats
+// endpoint is available but not used here).
 
 import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'

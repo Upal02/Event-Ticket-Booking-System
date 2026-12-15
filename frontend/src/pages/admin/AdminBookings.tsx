@@ -1,3 +1,5 @@
+// All platform bookings with search, status/payment filters, summary
+// statistics and a detail panel from which an admin can cancel a booking.
 
 import { useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -87,6 +89,7 @@ function AdminBookings() {
         })
     }, [bookings, search, statusFilter, paymentFilter])
 
+    // Revenue counts only bookings whose latest payment is PAID.
     const statistics = useMemo(() => {
         const confirmed = bookings.filter(
             (booking) => booking.bookingStatus === 'CONFIRMED',

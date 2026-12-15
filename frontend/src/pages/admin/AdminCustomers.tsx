@@ -1,3 +1,6 @@
+// Customer accounts: list, search/filter, per-customer booking history and
+// activate/suspend. Customers are fetched directly from the API here, while
+// bookings come from the Redux data loaded by AdminLayout.
 
 import { useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
@@ -92,6 +95,7 @@ function AdminCustomers() {
 
         try {
             await setCustomerStatus(customer.id, status)
+            // Update local state only after the server accepted the change.
             setCustomers((current) =>
                 current.map((item) => (item.id === customer.id ? { ...item, status } : item)),
             )

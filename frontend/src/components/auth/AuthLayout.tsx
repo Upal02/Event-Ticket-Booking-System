@@ -1,3 +1,5 @@
+// Shared two-panel layout for the login and sign-up pages: brand panel plus
+// a form area. Pages pass their own form as children.
 
 import type { ReactNode } from 'react'
 

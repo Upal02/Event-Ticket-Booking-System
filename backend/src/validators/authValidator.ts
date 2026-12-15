@@ -1,6 +1,12 @@
-
+/**
+ * Joi schemas for the /api/auth endpoints. Used through the validate()
+ * middleware, which rejects bad input with 400 before any service runs.
+ * .unknown(false) rejects unexpected fields instead of silently passing
+ * them through.
+ */
 import Joi from "joi";
 
+// Indian mobile numbers in E.164 form: +91 followed by 10 digits starting 6-9.
 export const phoneSchema = Joi.string().pattern(/^\+91[6-9]\d{9}$/).messages({
     "string.pattern.base": "Phone must be a valid Indian mobile number (+91XXXXXXXXXX).",
 });
@@ -24,6 +30,7 @@ export const registerSchema = Joi.object({
 
     phone: phoneSchema.required(),
 
+    // Required for vendors and not allowed at all for customers.
     businessName: Joi.when("accountType", {
         is: "VENDOR",
         then: Joi.string().trim().min(2).max(150).required(),
@@ -55,6 +62,7 @@ export const loginSchema = Joi.object({
         .valid("CUSTOMER", "VENDOR", "ADMIN")
         .required(),
 
+    // Email or phone for every role; admins may also use a username.
     identity: Joi.string()
         .trim()
         .required(),

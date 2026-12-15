@@ -1,3 +1,5 @@
+// Booking shapes returned by the bookings API (see toBooking in the backend
+// mappers) plus BookingDraft, the client-side summary built during checkout.
 
 import type { EventCategory } from './event'
 

@@ -1,4 +1,11 @@
-
+/**
+ * Event state shared by the customer pages and the admin event screens.
+ *
+ * `events` holds whichever list was loaded last: published events for
+ * customers (fetchPublishedEvents) or every event for admins
+ * (fetchAdminEvents). `detailsById` caches the extra detail-page data per
+ * event so revisiting an event does not need another request.
+ */
 import {
     createAsyncThunk,
     createSlice,
@@ -157,6 +164,8 @@ export const publishVendorEvent = createAsyncThunk<
     }
 })
 
+// Inserts or replaces an event in the list (and the selection) with the
+// version returned by the server, so the UI always reflects saved data.
 const upsert = (state: EventState, event: Event) => {
     const index = state.events.findIndex((item) => item.id === event.id)
 
@@ -174,6 +183,7 @@ const upsert = (state: EventState, event: Event) => {
 const eventSlice = createSlice({
     name: 'event',
     initialState,
+    // Local-only reducers: they change Redux state without calling the API.
     reducers: {
         setEvents: (state, action: PayloadAction<Event[]>) => {
             state.events = action.payload
@@ -308,6 +318,7 @@ const eventSlice = createSlice({
             .addCase(publishVendorEvent.fulfilled, (state, action) => {
                 if (action.payload.event) upsert(state, action.payload.event)
             })
+            // Mirror the backend: drop deleted events, mark kept ones Cancelled.
             .addCase(removeEvent.fulfilled, (state, action) => {
                 if (action.payload.deleted) {
                     state.events = state.events.filter((event) => event.id !== action.payload.eventId)
@@ -316,6 +327,9 @@ const eventSlice = createSlice({
                     if (event) event.status = 'Cancelled'
                 }
             })
+            // Shared error handling for the admin mutation thunks (create,
+            // save, status change, remove, publish). Fetch thunks are
+            // excluded because they have their own cases above.
             .addMatcher(
                 (action): action is PayloadAction<string> =>
                     action.type.startsWith('event/') &&

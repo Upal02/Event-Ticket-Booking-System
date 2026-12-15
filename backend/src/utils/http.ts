@@ -1,7 +1,17 @@
 import type { NextFunction, Request, Response } from "express";
 import type Joi from "joi";
 
+/**
+ * Small HTTP helpers shared by every route file: a typed error, a Joi
+ * validation middleware and a success-response helper. Together they keep
+ * every API response in the same envelope:
+ *   success: { success: true,  message, data }
+ *   failure: { success: false, message, errors? }
+ */
+
 // Error carrying an HTTP status; handled by the global error handler.
+// Services throw this (e.g. new HttpError(404, "Event not found.")) and the
+// handler in app.ts turns it into a JSON response.
 export class HttpError extends Error {
     constructor(
         public status: number,
@@ -15,6 +25,9 @@ export class HttpError extends Error {
 type RequestPart = "body" | "query" | "params";
 
 // Validates and normalizes a request part with Joi.
+// abortEarly: false collects every problem so the client can show all field
+// errors at once. On success the Joi output (trimmed, defaulted, converted)
+// replaces the raw input, so handlers always work with clean data.
 export const validate =
     (schema: Joi.ObjectSchema, part: RequestPart = "body") =>
     (req: Request, res: Response, next: NextFunction): void => {
@@ -41,6 +54,7 @@ export const validate =
         next();
     };
 
+// Sends a successful response in the standard envelope.
 export const ok = (
     res: Response,
     data: unknown,

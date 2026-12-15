@@ -4,11 +4,23 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../config/database.js";
 import type { UserRole } from "../generated/prisma/client.js";
 
+/**
+ * Authentication and role-based access control.
+ *
+ * Typical usage in a router:
+ *   router.use(authenticate, authorize("VENDOR"));
+ *
+ * authenticate answers "who is calling?" (401 on failure) and authorize
+ * answers "may this role do this?" (403 on failure).
+ */
+
+// The minimal identity attached to req.user once a token is verified.
 export interface AuthenticatedUser {
     id: string;
     role: UserRole;
 }
 
+// Adds the optional `user` property to Express's Request type.
 declare module "express-serve-static-core" {
     interface Request {
         user?: AuthenticatedUser;
@@ -42,8 +54,10 @@ export const authenticate = async (
     let payload: jwt.JwtPayload & { sub: string };
 
     try {
+        // slice(7) strips the "Bearer " prefix.
         const decoded = jwt.verify(header.slice(7), jwtSecret);
 
+        // Tokens are issued with the user ID as `sub` (see authService).
         if (typeof decoded === "string" || !decoded.sub) {
             throw new jwt.JsonWebTokenError("Invalid payload.");
         }
@@ -71,6 +85,8 @@ export const authenticate = async (
         return;
     }
 
+    // The role comes from the database, not the token, so a role change
+    // takes effect without waiting for the token to expire.
     req.user = { id: user.id, role: user.role };
     next();
 };

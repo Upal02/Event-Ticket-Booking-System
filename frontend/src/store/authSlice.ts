@@ -1,4 +1,11 @@
-
+/**
+ * Authentication state: the logged-in user and token, login status, and the
+ * in-progress sign-up (pending registration awaiting OTP).
+ *
+ * The initial state is restored from localStorage on load, so a refresh
+ * keeps the user logged in. ProtectedRoute reads `isAuthenticated` and
+ * `user.role` from here to guard each portal.
+ */
 import {
     createAsyncThunk,
     createSlice,
@@ -114,6 +121,7 @@ export const getStoredSession = (): AuthSession | null => {
     }
 }
 
+// Runs once when this module is first imported (store creation).
 const storedSession = getStoredSession()
 
 // ============================================
@@ -218,6 +226,9 @@ export const verifyRegistrationOtp = createAsyncThunk<
 >(
     'auth/verifyRegistrationOtp',
     async (otp, { getState, rejectWithValue }) => {
+        // The registrationId from step 1 is read from state, so the OTP page
+        // only needs to pass the code. A page refresh loses it (it is not
+        // persisted), and the user is asked to sign up again.
         const pending = getState().auth.pendingRegistration
 
         if (!pending) {
@@ -248,6 +259,7 @@ export const logoutUser = createAsyncThunk(
         const hadToken = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY))
         clearStoredSession()
 
+        // Fire-and-forget: logout does not wait for the server.
         if (hadToken) {
             void logoutSession()
         }
@@ -303,6 +315,8 @@ const authSlice = createSlice({
         },
 
         // Clears Redux authentication state.
+        // Also dispatched by the API layer when a request returns 401
+        // (see setUnauthorizedHandler in store.ts).
         clearAuthSession: (state) => {
             state.user = null
             state.token = null

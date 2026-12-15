@@ -1,3 +1,7 @@
+// Booking journey step 3: contact details and simulated payment.
+// Creates a PENDING booking on the server, then pays for it. If payment
+// fails, the pending booking is kept in Redux and reused on the next attempt,
+// so retrying does not create duplicate bookings.
 
 import type { FormEvent } from 'react'
 import { useState } from 'react'
@@ -49,6 +53,7 @@ function Checkout() {
         state.event.events.find((item) => item.id === eventId)
     )
 
+    // Contact fields start with the logged-in customer's details.
     const [fullName, setFullName] = useState(customer?.fullName ?? '')
     const [email, setEmail] = useState(customer?.email ?? '')
     const [phone, setPhone] = useState(customer?.phone ?? '')

@@ -1,3 +1,6 @@
+// Administrator login. Admins sign in with email or username. This page
+// calls the login endpoint with fetch and, after a successful ADMIN login,
+// stores the session and updates Redux itself.
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -81,6 +84,7 @@ function AdminLogin() {
                 throw new Error('Invalid authentication response from server.')
             }
 
+            // Defence in depth: the backend already filters by accountType.
             if (user.role !== 'ADMIN') {
                 throw new Error(
                     'This account is not authorized to access the administrator portal.',

@@ -1,3 +1,5 @@
+// Extra data shown on the event details page, returned alongside the Event
+// by GET /events/:eventId.
 
 export interface EventTicketCategory {
     id: string

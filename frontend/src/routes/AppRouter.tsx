@@ -1,4 +1,6 @@
-
+// Top-level route table. Each portal (customer, vendor, admin) defines its
+// own routes in a separate file; they are combined here with the shared
+// routes. The '*' catch-all must stay last.
 import { useRoutes, type RouteObject, Link } from 'react-router-dom'
 
 import OTPVerification from '../pages/signup/OTPVerification'
@@ -38,6 +40,7 @@ function NotFoundPage() {
 
 function AppRouter() {
     const sharedRoutes: RouteObject[] = [
+        // OTP verification is shared by customer and vendor sign-up.
         {
             path: ROUTES.auth.verifyOtp,
             element: <OTPVerification />,

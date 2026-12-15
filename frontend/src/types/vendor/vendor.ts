@@ -1,3 +1,5 @@
+// Types for the vendor portal: profiles, event requests (with venue and
+// ticket proposals), dashboard stats and the request form.
 
 import type {
     EventCategory,

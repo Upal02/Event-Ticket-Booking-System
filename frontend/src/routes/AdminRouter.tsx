@@ -17,6 +17,9 @@ import AdminSettings from '../pages/admin/AdminSettings'
 import { ROUTES } from './routePaths'
 import ProtectedRoute from './ProtectedRoute'
 
+// Admin routes. Everything under /admin requires an ADMIN session and is
+// rendered inside AdminLayout (sidebar + header), which shows the matching
+// child page through its <Outlet />.
 export const adminRoutes: RouteObject[] = [
     {
         path: ROUTES.admin.login,

@@ -21,6 +21,11 @@ import {
 } from "../validators/domainValidators.js";
 import { ok, param, validate } from "../utils/http.js";
 
+/**
+ * Customer API (/api/customer). Every route requires an authenticated
+ * CUSTOMER and only ever reads or changes that customer's own data, because
+ * the user ID always comes from the verified token (currentUserId).
+ */
 const router = Router();
 
 router.use(authenticate, authorize("CUSTOMER"));
@@ -35,6 +40,8 @@ router.put("/profile", validate(customerProfileSchema), async (req, res) => {
 });
 
 // Bookings
+// Booking is two calls: POST /bookings reserves seats as a PENDING booking,
+// then POST /bookings/:id/pay confirms it.
 router.get("/bookings", async (req, res) => {
     ok(res, { bookings: await listBookingsForUser(currentUserId(req)) });
 });
@@ -48,6 +55,8 @@ router.post("/bookings", validate(createBookingSchema), async (req, res) => {
 });
 
 // Simulated payment
+// No real payment gateway is connected. simulateFailure lets the client
+// (and tests) exercise the failed-payment path.
 router.post("/bookings/:bookingId/pay", validate(paymentSchema), async (req, res) => {
     const booking = await payForBooking(
         currentUserId(req),
@@ -59,6 +68,8 @@ router.post("/bookings/:bookingId/pay", validate(paymentSchema), async (req, res
 });
 
 // Wishlist
+// Add and remove both return the full updated list so the client can
+// replace its copy in one step.
 router.get("/wishlist", async (req, res) => {
     ok(res, { events: await listWishlist(currentUserId(req)) });
 });

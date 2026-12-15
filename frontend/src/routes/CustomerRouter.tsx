@@ -24,6 +24,9 @@ import {
 } from './RouteElements'
 
 // All customer routes are maintained independently here.
+// Login, sign-up and forgot-password are public; everything else needs a
+// CUSTOMER session. Old standalone pages (bookings, wishlist, settings) now
+// redirect to the profile page, which contains those sections.
 export const customerRoutes: RouteObject[] = [
     {
         path: ROUTES.customer.login,
@@ -52,6 +55,7 @@ export const customerRoutes: RouteObject[] = [
                 path: ROUTES.customer.events,
                 element: <PlaceholderPage title="Explore Events" />,
             },
+            // Booking journey: details -> tickets -> summary -> checkout -> confirmation.
             {
                 path: ROUTES.customer.eventDetails,
                 element: <EventDetails />,

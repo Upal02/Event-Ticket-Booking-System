@@ -1,3 +1,6 @@
+// Review queue for vendor event requests. An admin opens a request,
+// chooses Approve or Reject (with optional remarks) and saves the decision.
+// Only Pending requests can be reviewed; publishing happens on the Events page.
 
 import { useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -103,7 +106,8 @@ function AdminEventRequests() {
     const [reviewError, setReviewError] = useState('')
     const [isReviewing, setIsReviewing] = useState(false)
 
-    // Saves the decision in the backend; the vendor sees it immediately.
+    // Saves the decision in the backend; the vendor sees it the next time
+    // their dashboard loads.
     async function reviewRequest() {
         if (
             !selectedRequest ||

@@ -1,3 +1,5 @@
+// Read-only view of one submitted event request: event info, venue, ticket
+// categories, review status and admin remarks.
 
 import type { VendorEventRequest } from '../../types/vendor/vendor'
 
@@ -8,6 +10,8 @@ interface VendorRequestDetailsProps {
     onBack: () => void
 }
 
+// Event dates are plain YYYY-MM-DD; adding T00:00:00 parses them as local
+// time so the displayed day does not shift by time zone.
 function formatDate(dateString: string): string {
     const date = new Date(`${dateString}T00:00:00`)
 

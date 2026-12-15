@@ -1,3 +1,6 @@
+// Sign-up step 2: enter the OTP for the pending registration held in Redux.
+// On success the backend creates the account and returns a session, and the
+// user goes straight to their portal (no separate login needed).
 
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -28,6 +31,8 @@ function OTPVerification() {
         user,
     } = useSelector((state: RootState) => state.auth)
 
+    // No pending registration means either verification just succeeded or the
+    // page was opened directly / refreshed (pending data is not persisted).
     if (!pendingRegistration) {
         // Just verified: go to the new account's home instead of sign-up.
         const target =

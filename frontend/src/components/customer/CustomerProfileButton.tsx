@@ -1,8 +1,12 @@
+// Avatar button (customer initials) that opens the profile page.
+// Renders nothing unless a customer session is stored.
 
 import { useNavigate } from 'react-router-dom'
 import type { AuthUser } from '../../services/authService'
 import { ROUTES } from '../../routes/routePaths'
 
+// Reads the stored user directly from localStorage (key matches
+// USER_STORAGE_KEY in services/api.ts).
 function getCustomer(): AuthUser | null {
     try {
         const storedUser = localStorage.getItem('eventspace_user')

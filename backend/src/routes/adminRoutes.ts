@@ -28,6 +28,11 @@ import {
 } from "../validators/domainValidators.js";
 import { ok, param, validate } from "../utils/http.js";
 
+/**
+ * Admin API (/api/admin). Every route below requires an authenticated ADMIN.
+ * Covers platform statistics, customer and vendor account management, the
+ * event request review workflow, direct event management and bookings.
+ */
 const router = Router();
 
 router.use(authenticate, authorize("ADMIN"));
@@ -38,6 +43,8 @@ router.get("/stats", async (_req, res) => {
 });
 
 // Customers
+// The role argument to setAccountStatus stops an admin from changing a
+// vendor's status through the customer endpoint and vice versa.
 router.get("/customers", async (_req, res) => {
     ok(res, { customers: await listCustomers() });
 });
@@ -60,6 +67,10 @@ router.patch("/vendors/:userId/status", validate(accountStatusSchema), async (re
 });
 
 // Event requests
+// Workflow: a vendor submits a request (PENDING) -> an admin approves or
+// rejects it via /review (approval alone does not create an event) -> the
+// admin publishes an approved request via /publication, which creates the
+// live event the first time and toggles it PUBLISHED/DRAFT afterwards.
 router.get("/requests", async (_req, res) => {
     ok(res, { requests: await listAllRequests() });
 });
@@ -96,6 +107,8 @@ router.patch("/events/:eventId/status", validate(eventStatusSchema), async (req,
     ok(res, { event: await setEventStatus(param(req, "eventId"), req.body.status) }, "Event status updated.");
 });
 
+// Events with existing bookings are cancelled rather than deleted so that
+// booking history stays intact; `deleted` in the result says which happened.
 router.delete("/events/:eventId", async (req, res) => {
     const result = await deleteAdminEvent(param(req, "eventId"));
     ok(res, result, result.deleted ? "Event deleted." : "Event has bookings, so it was cancelled instead of deleted.");

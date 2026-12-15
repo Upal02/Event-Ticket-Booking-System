@@ -1,3 +1,6 @@
+// Shell for every admin page: collapsible sidebar, mobile drawer and header.
+// Child pages render through <Outlet />. It also loads the shared admin data
+// (vendors, requests, events, bookings) once, so pages can read it from Redux.
 
 import { useEffect, useState, type ReactNode } from 'react'
 import {
@@ -33,6 +36,7 @@ const navigation: NavigationItem[] = [
     { label: 'Settings', path: ROUTES.admin.settings, icon: 'settings' },
 ]
 
+// Header title for each admin path, taken from the navigation labels.
 const pageTitles: Record<string, string> = Object.fromEntries(
     navigation.map((item) => [item.path, item.label]),
 )
@@ -121,6 +125,7 @@ function AdminLayout() {
         void dispatch(fetchAllBookings())
     }, [dispatch])
 
+    // Sidebar collapsed/expanded preference is remembered in localStorage.
     const [collapsed, setCollapsed] = useState(() => {
         return localStorage.getItem('eventspace_admin_sidebar') === 'collapsed'
     })
@@ -148,6 +153,7 @@ function AdminLayout() {
     useEffect(() => {
         if (!mobileOpen) return
 
+        // Prevent the page behind the open mobile drawer from scrolling.
         const previousOverflow = document.body.style.overflow
         document.body.style.overflow = 'hidden'
 

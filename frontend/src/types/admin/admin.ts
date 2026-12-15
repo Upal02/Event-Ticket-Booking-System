@@ -1,3 +1,5 @@
+// Types for the admin console. Several reuse the vendor and customer types
+// so admin screens and the API share one shape.
 
 import type {
     Event,

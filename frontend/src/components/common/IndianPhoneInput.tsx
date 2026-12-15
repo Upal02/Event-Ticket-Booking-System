@@ -1,3 +1,5 @@
+// Phone field with a fixed +91 prefix. It only reports the 10 local digits;
+// callers add the +91 country code before sending to the API.
 
 interface IndianPhoneInputProps {
     id: string
@@ -13,6 +15,7 @@ function IndianPhoneInput({
     required = true,
 }: IndianPhoneInputProps) {
     const handleChange = (input: string) => {
+        // Strip anything that is not a digit and cap at 10 digits.
         const digitsOnly = input.replace(/\D/g, '').slice(0, 10)
         onChange(digitsOnly)
     }

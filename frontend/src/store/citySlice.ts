@@ -1,4 +1,6 @@
-
+// City state: the list of supported cities (loaded from the API) and the
+// city the customer has chosen. The selected city is initialised from
+// localStorage so the choice survives page reloads.
 import {
     createAsyncThunk,
     createSlice,

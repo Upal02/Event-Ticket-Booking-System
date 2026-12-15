@@ -1,3 +1,6 @@
+// Vendor portal. A single page whose sidebar switches between sections:
+// overview, create request, pending, approved, past events and business
+// profile. Data comes from the vendor slice (fetchVendorWorkspace).
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -121,6 +124,8 @@ function VendorDashboard() {
         (request) => request.status === 'Rejected',
     )
 
+    // "Approved" means approved by an admin; it may or may not be published
+    // yet. Past vs upcoming is decided by the event date (YYYY-MM-DD compare).
     const pastEvents = approvedRequests.filter(
         (request) => request.date < today,
     )
@@ -129,6 +134,8 @@ function VendorDashboard() {
         (request) => request.date >= today,
     )
 
+    // Event IDs equal request IDs for published vendor events, so stats can be
+    // matched to requests directly.
     const totalCustomers = eventStats
         .filter((stat) =>
             approvedRequests.some(
@@ -388,6 +395,7 @@ function VendorDashboard() {
         </div>
     )
 
+    // An open request detail view takes priority over the selected section.
     const renderContent = () => {
         if (selectedRequest) {
             return (

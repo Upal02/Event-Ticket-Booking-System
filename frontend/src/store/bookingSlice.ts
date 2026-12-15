@@ -1,4 +1,14 @@
-
+/**
+ * Booking state for the customer purchase journey and booking lists.
+ *
+ * Journey: TicketSelection sets `quantities` and saves a `draft` ->
+ * BookingSummary reviews it -> Checkout creates a PENDING booking
+ * (`pendingBooking`) and pays for it -> on success the confirmed booking
+ * joins `completedBookings` and the journey state is reset.
+ *
+ * `completedBookings` also serves the booking history pages: a customer's
+ * own bookings, or every booking for admins.
+ */
 import {
     createAsyncThunk,
     createSlice,
@@ -26,7 +36,9 @@ import {
 // ============================================
 
 interface BookingState {
+    // Event the current ticket selection belongs to.
     eventId: string | null
+    // Selected quantity per ticket category ID.
     quantities: Record<string, number>
     draft: BookingDraft | null
     // Pending (unpaid) booking created at checkout, reused on payment retry.
@@ -154,6 +166,7 @@ const bookingSlice = createSlice({
         ) => {
             const { eventId, ticketId, quantity } = action.payload
 
+            // Selecting tickets for a different event starts a fresh journey.
             if (state.eventId !== eventId) {
                 state.eventId = eventId
                 state.quantities = {}
@@ -231,6 +244,7 @@ const bookingSlice = createSlice({
     },
 
     extraReducers: (builder) => {
+        // Both list thunks share the same loading/error handling.
         const loadList = (
             thunk: typeof fetchMyBookings | typeof fetchAllBookings,
         ) => {
@@ -256,6 +270,8 @@ const bookingSlice = createSlice({
             .addCase(createPendingBooking.fulfilled, (state, action) => {
                 state.pendingBooking = action.payload
             })
+            // Payment confirmed: record the booking and reset the journey.
+            // A failed payment leaves pendingBooking in place for a retry.
             .addCase(payPendingBooking.fulfilled, (state, action) => {
                 replaceBooking(state, action.payload)
                 state.pendingBooking = null

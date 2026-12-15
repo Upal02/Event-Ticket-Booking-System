@@ -3,6 +3,9 @@ import type { Event, EventStatus } from '../types/customer/event'
 import type { CustomerBooking } from '../types/customer/booking'
 import type { VendorEventRequest, VendorProfile } from '../types/vendor/vendor'
 
+// API calls for the admin console (/api/admin). Every endpoint requires an
+// ADMIN session; the backend enforces this, the UI only hides the pages.
+
 export type AccountStatus = 'Active' | 'Inactive' | 'Suspended'
 
 export interface AdminCustomerRecord {
@@ -51,6 +54,8 @@ export const setVendorStatus = (userId: string, status: AccountStatus) =>
     request<{ id: string; status: AccountStatus }>(api.patch(`/admin/vendors/${userId}/status`, { status }))
 
 // Event requests
+// Review (approve/reject) and publication are separate steps: an approved
+// request only becomes a live event once it is published.
 export const getAdminRequests = async () =>
     (await request<{ requests: VendorEventRequest[] }>(api.get('/admin/requests'))).requests
 
@@ -75,6 +80,8 @@ export const setRequestPublication = async (
 export const getAdminEvents = async () =>
     (await request<{ events: Event[] }>(api.get('/admin/events'))).events
 
+// Picks only the fields the backend accepts (it rejects unknown ones) and
+// makes sure price is sent as a number even if a form stored it as text.
 const toEventPayload = (event: AdminEventInput) => ({
     title: event.title,
     category: event.category,
@@ -97,6 +104,8 @@ export const updateAdminEvent = async (eventId: string, event: AdminEventInput) 
 export const setAdminEventStatus = async (eventId: string, status: EventStatus) =>
     (await request<{ event: Event }>(api.patch(`/admin/events/${eventId}/status`, { status }))).event
 
+// Events that already have bookings are cancelled instead of deleted;
+// check `deleted` in the result.
 export const deleteAdminEvent = (eventId: string) =>
     request<{ deleted: boolean; deactivated: boolean }>(api.delete(`/admin/events/${eventId}`))
 

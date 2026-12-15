@@ -1,3 +1,4 @@
+// Selectable card for one city on the city selection screen.
 
 import type { City } from '../../types/customer/city'
 

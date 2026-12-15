@@ -1,4 +1,6 @@
-
+// Single source of truth for every URL in the app. Use these constants in
+// routes, <Link>s and navigate() calls instead of hard-coded strings.
+// Paths with :params need the value substituted before navigating.
 export const ROUTES = {
     auth: {
         verifyOtp: '/signup/verify-otp',

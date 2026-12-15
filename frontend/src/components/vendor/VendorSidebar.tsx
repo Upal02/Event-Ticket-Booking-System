@@ -1,3 +1,5 @@
+// Vendor dashboard navigation. The dashboard is a single page; choosing an
+// item switches the visible section rather than changing the URL.
 
 import type { VendorDashboardSection } from '../../types/vendor/vendor'
 

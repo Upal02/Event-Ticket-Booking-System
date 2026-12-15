@@ -1,4 +1,12 @@
 
+/**
+ * Vendor-related state used by two audiences:
+ *   - the vendor portal: the signed-in vendor's profile, their event
+ *     requests and per-event sales stats (fetchVendorWorkspace);
+ *   - the admin console: every vendor profile and every vendor's requests
+ *     for review (fetchAdminVendorData).
+ * Whichever was loaded last fills `profiles` and `requests`.
+ */
 import {
     createAsyncThunk,
     createSlice,
@@ -157,6 +165,7 @@ export const changeVendorStatus = createAsyncThunk<
     }
 })
 
+// Swaps in the server's copy of a request, or adds it at the top if new.
 const replaceRequest = (state: VendorState, request: VendorEventRequest) => {
     const index = state.requests.findIndex((item) => item.id === request.id)
 

@@ -1,3 +1,4 @@
+// Coloured badge for a request's review status or publication status.
 
 import type {
     EventRequestStatus,

@@ -1,3 +1,5 @@
+// Editable list of ticket categories (name, price, quantity) for the event
+// request form. Fully controlled: every change is sent to the parent.
 
 import type { VendorTicketCategory } from '../../types/vendor/vendor'
 
@@ -12,6 +14,7 @@ function VendorTicketCategories({
 }: VendorTicketCategoriesProps) {
     const addCategory = () => {
         const newCategory: VendorTicketCategory = {
+            // Client-side ID used only to identify rows while editing.
             id: crypto.randomUUID(),
             name: '',
             description: '',

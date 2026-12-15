@@ -12,9 +12,19 @@ import {
     type EVENT_STATUS_LABELS,
 } from "../utils/mappers.js";
 
+/**
+ * Cities, public event browsing and admin event management, including
+ * turning an approved vendor request into a live event.
+ *
+ * Inputs and outputs use display labels ("Concert", "Published"); the
+ * *_VALUES maps from mappers.ts convert them to database enums.
+ */
+
+// Label types derived from the mapper constants, e.g. "Movie" | "Concert".
 type CategoryLabel = (typeof CATEGORY_LABELS)[keyof typeof CATEGORY_LABELS];
 type StatusLabel = (typeof EVENT_STATUS_LABELS)[keyof typeof EVENT_STATUS_LABELS];
 
+// Terms attached to every event created by an admin or from a vendor request.
 export const DEFAULT_TERMS = [
     "Tickets once booked cannot be exchanged.",
     "Please carry a valid photo ID to the venue.",
@@ -30,6 +40,8 @@ export const listCities = () =>
     prisma.city.findMany({ orderBy: { name: "asc" } });
 
 // Resolves a city by name or alias (case-insensitive).
+// Matching happens in memory because aliases are a string array; the city
+// list is small. Unknown cities are rejected with 400.
 export const findCityByName = async (name: string) => {
     const normalized = name.trim().toLowerCase();
     const cities = await listCities();
@@ -57,6 +69,8 @@ interface EventFilters {
     search?: string;
 }
 
+// Builds the Prisma filter step by step from the optional query params.
+// Only PUBLISHED events are ever returned to the public.
 export const listPublishedEvents = async (filters: EventFilters) => {
     const where: Prisma.EventWhereInput = { status: "PUBLISHED" };
 
@@ -86,6 +100,8 @@ export const listPublishedEvents = async (filters: EventFilters) => {
     return events.map(toEvent);
 };
 
+// Returns both the card-level event and the extra detail-page data
+// (ticket categories, terms, venue info).
 export const getPublishedEvent = async (eventId: string) => {
     const event = await prisma.event.findFirst({
         where: { id: eventId, status: "PUBLISHED" },
@@ -118,6 +134,8 @@ export interface AdminEventInput {
 
 const DEFAULT_CAPACITY = 200;
 
+// Venues are unique per (name, city). An existing venue is reused unchanged
+// (update: {}); a new one is created with the given details or defaults.
 const upsertVenue = async (
     tx: Prisma.TransactionClient,
     name: string,
@@ -145,6 +163,8 @@ export const listAllEvents = async () => {
     return events.map(toEvent);
 };
 
+// Admin-created events are simpler than vendor requests: one price and a
+// single "General Admission" category sized to the venue's capacity.
 export const createAdminEvent = async (input: AdminEventInput) => {
     const city = await findCityByName(input.city);
 
@@ -231,6 +251,8 @@ export const updateAdminEvent = async (
     return toEvent(event);
 };
 
+// Any update failure is reported as "not found" (the common cause is an
+// unknown ID).
 export const setEventStatus = async (eventId: string, status: StatusLabel) => {
     const event = await prisma.event
         .update({
@@ -283,6 +305,12 @@ export const deleteAdminEvent = async (eventId: string) => {
 // PUBLISHING APPROVED VENDOR REQUESTS
 // ============================================
 
+// Publishes or unpublishes an approved vendor request.
+//   - First publish: creates the Event from the request snapshot (venue,
+//     ticket categories, dates) with status PUBLISHED.
+//   - Later toggles: flip the existing event between PUBLISHED and DRAFT.
+//   - Unpublishing a request that was never published only updates the
+//     request's publicationStatus.
 // The event reuses the request ID so the admin UI can match them.
 export const setRequestPublication = async (
     requestId: string,
@@ -317,6 +345,8 @@ export const setRequestPublication = async (
                 type: request.venueType,
             });
 
+            // ticketCategories is stored as JSON on the request, so it is
+            // cast to its known shape before creating real category rows.
             const tickets = request.ticketCategories as unknown as {
                 name: string;
                 description?: string;

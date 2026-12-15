@@ -7,6 +7,12 @@ import {
     VENUE_TYPE_LABELS,
 } from "../utils/mappers.js";
 
+/**
+ * Joi schemas for the customer, vendor and admin APIs. Enum-like fields
+ * accept the display labels from mappers.ts (e.g. "Private Event"), so the
+ * allowed values stay in sync with what the API returns.
+ */
+
 const categories = Object.values(CATEGORY_LABELS);
 const eventStatuses = Object.values(EVENT_STATUS_LABELS);
 const venueTypes = Object.values(VENUE_TYPE_LABELS);
@@ -44,6 +50,7 @@ export const createBookingSchema = Joi.object({
             }),
         )
         .min(1)
+        // Each ticket type may appear only once per booking.
         .unique("ticketCategoryId")
         .required(),
     contactName: Joi.string().trim().min(2).max(100).required(),
@@ -96,6 +103,7 @@ export const eventRequestSchema = Joi.object({
         )
         .min(1)
         .max(10)
+        // Ticket names must be unique, ignoring case ("VIP" vs "vip").
         .unique((a, b) => a.name.toLowerCase() === b.name.toLowerCase())
         .required(),
 });
@@ -116,6 +124,7 @@ export const publicationSchema = Joi.object({
 export const adminEventSchema = Joi.object({
     title: Joi.string().trim().min(2).max(150).required(),
     category: Joi.string().valid(...categories).required(),
+    // Optional on edit: an empty image keeps the existing poster.
     image: image.allow("").default(""),
     description: Joi.string().trim().max(5000).allow(""),
     date: isoDate.required(),

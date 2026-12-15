@@ -1,3 +1,5 @@
+// Top bar of the vendor dashboard: title and description for the active
+// section plus the vendor's initials.
 
 import type { VendorDashboardSection } from '../../types/vendor/vendor'
 

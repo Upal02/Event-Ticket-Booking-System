@@ -1,3 +1,6 @@
+// Booking journey step 1: choose quantities per ticket category. Quantities
+// live in Redux (bookingSlice) and are capped at what is still available.
+// Continuing saves a booking draft and opens the summary page.
 
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'

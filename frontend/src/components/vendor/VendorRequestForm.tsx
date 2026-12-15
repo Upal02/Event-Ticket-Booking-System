@@ -1,3 +1,6 @@
+// Form for submitting a new event request. All checks here mirror the
+// backend's rules so vendors get immediate feedback; the backend validates
+// again on submit.
 
 import { useState, type FormEvent } from 'react'
 
@@ -78,6 +81,9 @@ function VendorRequestForm({
         setError('')
     }
 
+    // Validates the form, then hands normalized data and the poster file to
+    // the parent. `image` is only the local preview URL here; the parent
+    // (VendorDashboard) converts the file to a data URL before sending it.
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
         setError('')
@@ -128,6 +134,7 @@ function VendorRequestForm({
             return
         }
 
+        // Names must be unique ignoring case, matching the backend rule.
         const normalizedNames = ticketCategories.map(
             (ticket) => ticket.name.trim().toLowerCase(),
         )

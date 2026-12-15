@@ -1,3 +1,6 @@
+// Customer dashboard navigation bar with in-page section links and a search
+// box. Search runs as the user types (onSearch) and shows up to five matching
+// event suggestions.
 
 import { useState, type FormEvent } from 'react'
 
@@ -45,6 +48,7 @@ function CustomerNavbar({ onSearch, suggestions }: CustomerNavbarProps) {
         setIsSearchFocused(false)
     }
 
+    // Matches against title, category and city together.
     const matchingSuggestions = suggestions
         .filter((event) =>
             `${event.title} ${event.category} ${event.city}`
@@ -65,6 +69,7 @@ function CustomerNavbar({ onSearch, suggestions }: CustomerNavbarProps) {
                     value={searchQuery}
                     onChange={(event) => handleSearchChange(event.target.value)}
                     onFocus={() => setIsSearchFocused(true)}
+                    // Delay hiding so a click on a suggestion is registered first.
                     onBlur={() => {
                         window.setTimeout(() => setIsSearchFocused(false), 150)
                     }}

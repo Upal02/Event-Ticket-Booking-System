@@ -1,4 +1,10 @@
-
+/**
+ * Authentication API calls and local session persistence.
+ *
+ * The session is a JWT plus the user object, both kept in localStorage so a
+ * page refresh does not log the user out. The Redux authSlice reads them on
+ * start-up; api.ts attaches the token to every request.
+ */
 import api, {
     getApiErrorMessage,
     request,
@@ -95,6 +101,8 @@ export const fetchCurrentUser = async (): Promise<AuthUser> =>
 
 // Authenticates a customer, vendor or administrator.
 // The backend must authorize the requested account type.
+// Uses api.post directly rather than request() so it can also check the
+// returned role against the portal the user logged in from.
 export const loginAccount = async (
     credentials: LoginCredentials
 ): Promise<{ token: string; user: AuthUser }> => {

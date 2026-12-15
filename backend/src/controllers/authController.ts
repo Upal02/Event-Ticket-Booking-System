@@ -1,4 +1,9 @@
-
+/**
+ * HTTP handlers for /api/auth. Each handler is a thin wrapper: request
+ * validation already happened in the route (validate middleware) and all
+ * business logic lives in authService. Errors thrown by the service reach
+ * the global error handler in app.ts.
+ */
 import type { Request, Response } from "express";
 
 import {
@@ -28,7 +33,8 @@ export const loginController = async (req: Request, res: Response) => {
     ok(res, result, "Login successful.");
 };
 
-// Session restoration.
+// Session restoration: the frontend calls this on page load with its stored
+// token to rebuild the logged-in user.
 export const meController = async (req: Request, res: Response) => {
     ok(res, { user: await getCurrentUser(currentUserId(req)) });
 };

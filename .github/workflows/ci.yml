@@ -1,3 +1,6 @@
+# Runs ESLint and a production build of the frontend on pushes and pull
+# requests to main. The backend tests need a PostgreSQL database and are not
+# run here.
 
 name: Frontend CI
 

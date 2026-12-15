@@ -1,3 +1,6 @@
+// Legacy frontend demo data from before the backend API existed. The app no
+// longer imports this module (live data comes from src/services); it is
+// kept as reference sample data only.
 
 import type { Event } from '../../types/customer/event'
 import type { EventDetails } from '../../types/customer/eventDetails'

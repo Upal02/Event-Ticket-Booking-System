@@ -1,3 +1,7 @@
+// Legacy frontend demo data from before the backend API existed. The app no
+// longer imports this module (live data comes from src/services); it is
+// kept as reference sample data only.
+
 import type { City } from '../../types/customer/city'
 
 export type { City } from '../../types/customer/city'

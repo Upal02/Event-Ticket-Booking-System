@@ -1,3 +1,6 @@
+// Card-level event data used across customer and admin screens.
+// `price` is the lowest ticket price ("from" price).
+
 export type EventCategory = 'Movie' | 'Concert' | 'Private Event'
 
 export type EventStatus = 'Published' | 'Draft' | 'Cancelled'

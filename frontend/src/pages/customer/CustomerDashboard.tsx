@@ -1,3 +1,6 @@
+// Customer home for the selected city: auto-rotating trending slider, live
+// search, upcoming events and rows for movies, concerts and private events.
+// Events are loaded from the API filtered by city.
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -143,6 +146,7 @@ function TrendingSlider({
             return
         }
 
+        // Advance to the next trending event every 2 seconds, looping back.
         const intervalId = window.setInterval(() => {
             setActiveIndex((currentIndex) =>
                 (currentIndex + 1) % trendingEvents.length
@@ -170,6 +174,7 @@ function TrendingSlider({
         )
     }
 
+    // Scrolls to the dashboard section matching the active event's category.
     const exploreCollection = () => {
         const sectionId =
             activeEvent.category === 'Movie'

@@ -7,6 +7,10 @@ import type {
     VendorProfile,
 } from '../types/vendor/vendor'
 
+// API calls for the vendor portal (/api/vendor). Vendors propose events by
+// submitting requests; an admin must approve and publish them before
+// customers can see them.
+
 export const getVendorProfile = async () =>
     (await request<{ profile: VendorProfile }>(api.get('/vendor/profile'))).profile
 

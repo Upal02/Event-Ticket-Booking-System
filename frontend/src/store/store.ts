@@ -14,8 +14,8 @@ import vendorReducer from './vendorSlice'
 export const store = configureStore({
     reducer: {
         auth: authReducer,       // Logged-in user and authentication state
-        city: cityReducer,       // Currently selected city
-        event: eventReducer,     // Currently selected event
+        city: cityReducer,       // Supported cities and the currently selected city
+        event: eventReducer,     // Loaded events, per-event details cache and selected event
         booking: bookingReducer, // Temporary booking journey and ticket selections
         vendor: vendorReducer,   // Vendor profile, event requests and event statistics
     },

@@ -1,3 +1,7 @@
+// Vendor login page. Users can sign in with email or Indian mobile number.
+// Login goes through loginAccount (Axios), which saves the session to
+// localStorage; ProtectedRoute then syncs that session into Redux, so this
+// page intentionally does not dispatch to the store.
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -28,6 +32,7 @@ function VendorLogin() {
 
         const formData = new FormData(event.currentTarget)
 
+        // The backend expects phone numbers in +91XXXXXXXXXX form.
         const identity =
             loginMethod === 'email'
                 ? String(formData.get('email')).trim()
@@ -38,6 +43,7 @@ function VendorLogin() {
         setIsSubmitting(true)
 
         try {
+            // accountType limits the login to vendor accounts only.
             await loginAccount({
                 accountType: 'VENDOR',
                 identity,

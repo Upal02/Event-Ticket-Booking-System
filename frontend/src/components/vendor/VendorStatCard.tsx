@@ -1,3 +1,4 @@
+// Small summary card (title, value, description, icon) for dashboard stats.
 
 import type { ReactNode } from 'react'
 

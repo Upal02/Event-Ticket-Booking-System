@@ -1,3 +1,6 @@
+// First screen after customer login: pick a city (searchable by name, state
+// or alias). The choice is stored in Redux and the dashboard then shows
+// events for that city.
 
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'

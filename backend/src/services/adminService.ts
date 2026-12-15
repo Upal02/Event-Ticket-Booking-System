@@ -8,6 +8,13 @@ import {
     toVendorProfile,
 } from "../utils/mappers.js";
 
+/**
+ * Admin-only queries and actions: customer and vendor listings, account
+ * activation, event request review and dashboard statistics. Results are
+ * passed through the mappers so the frontend receives display labels
+ * (e.g. "Active") rather than raw database enums (e.g. ACTIVE).
+ */
+
 type AccountStatusLabel =
     (typeof ACCOUNT_STATUS_LABELS)[keyof typeof ACCOUNT_STATUS_LABELS];
 
@@ -15,6 +22,8 @@ type AccountStatusLabel =
 // CUSTOMERS
 // ============================================
 
+// Booking totals count only paid bookings (CONFIRMED or COMPLETED), so
+// abandoned PENDING and CANCELLED bookings do not inflate spend.
 export const listCustomers = async () => {
     const customers = await prisma.user.findMany({
         where: { role: "CUSTOMER" },
@@ -115,6 +124,10 @@ export const listAllRequests = async () => {
 };
 
 // Approval does not publish: the admin publishes from Event Management.
+// updateMany with status PENDING in the filter makes the review a one-time
+// action, even if two admins submit at the same moment. When nothing is
+// updated, the follow-up count tells "already reviewed" (409) apart from
+// "does not exist" (404).
 export const reviewRequest = async (
     requestId: string,
     adminId: string,
@@ -149,6 +162,8 @@ export const reviewRequest = async (
 // DASHBOARD AND REPORTS
 // ============================================
 
+// Aggregates run in parallel. Revenue and tickets sold only include paid
+// bookings; totalBookings includes every status.
 export const getDashboardStats = async () => {
     const [
         totalCustomers,

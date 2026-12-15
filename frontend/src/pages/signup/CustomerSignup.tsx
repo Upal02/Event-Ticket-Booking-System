@@ -1,3 +1,5 @@
+// Customer sign-up, step 1 of 2. Sends the details to the backend, which
+// holds them as a pending registration, then moves to the OTP page.
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
